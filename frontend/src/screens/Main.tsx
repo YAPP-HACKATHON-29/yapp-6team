@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Avatar, Bottom, Heading, PointButton, Snowfall, SpeechBubble, Tag, TextButton, TopBar } from '../components/ui'
-import { CHARACTERS, snowImg, type SnowColor } from '../data/characters'
+import { CHARACTERS, hasSide, snowImg, snowSide, type SnowColor } from '../data/characters'
 import type { Assistant, Candidate, ChatMessage, DateResult } from '../data/types'
 import type { HeartResult } from '../api/client'
 import '../styles/date.css'
@@ -344,6 +344,7 @@ function HeartSheet({ res, me, other, owner, onCopy }: { res: HeartResult; me: A
 
 // 데이트 엿보기: 장면 5개를 3.5초씩 넘기며 두 눈사람이 다가가거나(설렘) 멀어져요(위기)
 const SCENE_MS = 3500
+const WALK_MS = 1300
 // 장소별 배경: public/date/{키}.webp (저녁은 붕어빵 노점). 회전목마·다리 야경·아이스링크는 서버에 장면이 생기면 쓰여요
 const SCENE_BG: Record<string, string> = {
   '트리 앞에서 만남': 'tree', '카페': 'cafe', '크리스마스 마켓': 'market', '저녁': 'dinner', '식당 앞': 'dinner', '눈길 산책': 'walk', '붕어빵 가게 앞': 'dinner', bungeoppang: 'dinner',
@@ -367,6 +368,12 @@ export function DateWatch({ assistant, result, onDone }: { assistant: Assistant;
     if (last) return
     const t = setTimeout(() => setI((k) => k + 1), SCENE_MS); return () => clearTimeout(t)
   }, [i, last])
+  // 장소를 옮길 때마다 옆모습으로 걸어 들어온 뒤 돌아서요
+  const [walking, setWalking] = useState(true)
+  useEffect(() => {
+    setWalking(true)
+    const t = setTimeout(() => setWalking(false), WALK_MS); return () => clearTimeout(t)
+  }, [i])
   const s = result.scenes[i]
   const mine = i % 2 === 0
   const gap = s.mood === 'heart' ? 18 : s.mood === 'crisis' ? -22 : 0
@@ -396,14 +403,27 @@ export function DateWatch({ assistant, result, onDone }: { assistant: Assistant;
           </div>
           {([['me', assistant.color, assistant.name, 1], ['you', result.candidate.color, result.candidate.assistantName, -1]] as const).map(([who, color, name, face]) => {
             const speaking = (who === 'me') === mine
+            // 걷는 중·설렘엔 서로를 보고, 위기엔 등을 돌려요(옆모습). 평소엔 앞모습
+            const side = hasSide(color) && (walking || s.mood !== 'calm')
+            const lookRight = walking || s.mood === 'heart' ? face === 1 : face === -1
             return (
-              <div key={who} className={`date-snow date-snow--${who} is-${s.mood}`} style={{ transform: `translateX(${gap * face}px)`, ['--face' as string]: face }}>
-                <div className="date-snow__body">
-                  <img key={i} className={speaking ? 'is-speaking' : 'is-listening'} src={snowImg(color)} alt={name} style={i === 0 ? { animationDelay: speaking ? '1.4s, 2.15s' : '1.9s, 3s' } : undefined} />
+              <div key={`${who}${i}`} className={`date-snow date-snow--${who} is-${s.mood}`} style={{ transform: `translateX(${gap * face}px)`, ['--face' as string]: face }}>
+                <div className={`date-snow__body${side && !lookRight ? ' is-flip' : ''}`}>
+                  <img className={speaking ? 'is-speaking' : 'is-listening'} src={side ? snowSide(color) : snowImg(color)} alt={name} style={{ animationDelay: speaking ? '1.4s, 2.15s' : '1.9s, 3s' }} />
                 </div>
               </div>
             )
           })}
+          {i > 0 && (
+            <button type="button" className="date-nav date-nav--prev" onClick={() => setI(i - 1)} aria-label="이전 장소">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M15 5l-7 7 7 7" /></svg>
+            </button>
+          )}
+          {!last && (
+            <button type="button" className="date-nav date-nav--next" onClick={() => setI(i + 1)} aria-label="다음 장소">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M9 5l7 7-7 7" /></svg>
+            </button>
+          )}
           <p key={`b${i}`} className={`date-bubble t-body-strong ${mine ? 'date-bubble--me' : 'date-bubble--you'}`}>{s.line}</p>
           {s.mood === 'heart' && (
             <div key={`m${i}`} aria-hidden>

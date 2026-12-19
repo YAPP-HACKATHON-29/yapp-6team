@@ -39,8 +39,8 @@
 @keyframes date-nod { 0%, 100% { transform: none; } 30% { transform: rotate(calc(var(--face) * 4deg)); } 55% { transform: none; } 75% { transform: rotate(calc(var(--face) * 3deg)); } }
 
 .date-bubble { position: absolute; bottom: 178px; max-width: 220px; padding: 10px 14px; transform-origin: bottom left; animation: date-boing .55s cubic-bezier(.34, 1.56, .64, 1) .35s both; }
-.date-bubble--me { left: 20px; background: var(--red-500); color: var(--white); border-radius: 20px 20px 20px 6px; }
-.date-bubble--you { right: 20px; background: var(--white); color: var(--gray-900); border-radius: 20px 20px 6px 20px; transform-origin: bottom right; }
+.date-bubble--me { left: 50px; background: var(--red-500); color: var(--white); border-radius: 20px 20px 20px 6px; }
+.date-bubble--you { right: 50px; background: var(--white); color: var(--gray-900); border-radius: 20px 20px 6px 20px; transform-origin: bottom right; }
 @keyframes date-boing { from { opacity: 0; transform: scale(.6) translateY(8px); } to { opacity: 1; transform: none; } }
 
 .date-mood { position: absolute; left: 50%; bottom: 228px; translate: -50% 0; padding: 4px 10px; border-radius: var(--radius-pill); white-space: nowrap; animation: date-boing .5s cubic-bezier(.34, 1.56, .64, 1) .9s both; }
@@ -70,3 +70,10 @@
 }
 
 .date-stage > .date-snow, .date-stage > .date-bubble, .date-stage > .date-mood, .date-heart, .date-stage > .date-break { z-index: 2; }
+
+/* 옆모습 뒤집기 · 장소 넘기는 화살표 */
+.date-snow__body.is-flip img { scale: -1 1; }
+.date-nav { position: absolute; z-index: 3; top: 50%; translate: 0 -50%; width: 34px; height: 34px; border: 0; border-radius: 50%; display: grid; place-items: center; color: var(--white); background: rgba(255, 255, 255, .22); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); cursor: pointer; transition: background .2s; }
+.date-nav:active { background: rgba(255, 255, 255, .38); }
+.date-nav--prev { left: 10px; }
+.date-nav--next { right: 10px; }
