@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Avatar, Bottom, Heading, Snowfall, SpeechBubble, Tag, TopBar } from '../components/ui'
 import { CHARACTERS, snowImg, type SnowColor } from '../data/characters'
 import type { Assistant, Candidate, ChatMessage, DateResult } from '../data/types'
+import '../styles/date.css'
 
 // M1 메인 · 비서들의 실시간 채팅
 export function Home({ assistant, chat, onCandidates }: { assistant: Assistant; chat: ChatMessage[]; onCandidates: () => void }) {
@@ -182,34 +183,67 @@ export function DateResultScreen({ assistant, result, onBack, onRetry, onSend }:
   )
 }
 
-// 데이트 엿보기 (시안 없음 · 같은 틀로 맞춤): 장면 5개를 3.5초씩 넘겨요
+// 데이트 엿보기: 장면 5개를 3.5초씩 넘기며 두 눈사람이 다가가거나(설렘) 멀어져요(위기)
+const SCENE_MS = 3500
+function gaugeAt(result: DateResult, i: number) {
+  const n = result.scenes.length
+  if (i >= n - 1) return result.chemistry
+  const mood = result.scenes[i].mood
+  const base = 40 + (result.chemistry - 40) * ((i + 1) / n)
+  return Math.max(5, Math.min(99, Math.round(base + (mood === 'heart' ? 8 : mood === 'crisis' ? -12 : 0))))
+}
 export function DateWatch({ assistant, result, onDone }: { assistant: Assistant; result: DateResult; onDone: () => void }) {
   const [i, setI] = useState(0)
+  const n = result.scenes.length
+  const last = i >= n - 1
   useEffect(() => {
-    if (i >= result.scenes.length - 1) return
-    const t = setTimeout(() => setI((n) => n + 1), 3500); return () => clearTimeout(t)
-  }, [i, result.scenes.length])
+    if (last) return
+    const t = setTimeout(() => setI((k) => k + 1), SCENE_MS); return () => clearTimeout(t)
+  }, [i, last])
   const s = result.scenes[i]
-  const moodBg = s.mood === 'heart' ? 'var(--red-50)' : s.mood === 'crisis' ? 'var(--gray-100)' : 'var(--white)'
-  const last = i >= result.scenes.length - 1
+  const mine = i % 2 === 0
+  const gap = s.mood === 'heart' ? 18 : s.mood === 'crisis' ? -22 : 0
+  const score = gaugeAt(result, i)
   return (
     <section className="screen">
-      <TopBar title="데이트 엿보기" onBack={onDone} right={`${i + 1}/${result.scenes.length}`} />
-      <div className="body body--grow">
-        <div style={{ display: 'flex', gap: 'var(--space-xs)' }}>
-          {result.scenes.map((_, j) => <span key={j} style={{ flex: 1, height: 4, borderRadius: 2, background: j <= i ? 'var(--red-500)' : 'var(--gray-200)', transition: 'background .3s' }} />)}
+      <TopBar title="데이트 엿보기" onBack={onDone} />
+      <div className="body body--grow" style={{ gap: 16, paddingBottom: 0 }}>
+        <div className="stack" style={{ gap: 4, flex: 'none' }}>
+          <p className="t-caption c-gray500">{assistant.name} × {result.candidate.assistantName}</p>
+          <h2 className="t-title1">{last ? '데이트가 끝났어요' : '눈사람들이 데이트 중이에요'}</h2>
         </div>
-        <Heading title={s.scene} sub={s.event} />
-        <div key={i} className="card" style={{ background: moodBg, alignItems: 'center', animation: 'pop .5s ease' }}>
-          <div className="row" style={{ justifyContent: 'center' }}>
-            <img src={snowImg(assistant.color)} alt="" style={{ width: 130, height: 130, objectFit: 'contain', animation: 'bob 1.6s ease-in-out infinite' }} />
-            <img src={snowImg(result.candidate.color)} alt="" style={{ width: 130, height: 130, objectFit: 'contain', animation: 'bob 1.6s ease-in-out .4s infinite' }} />
+        <div className="stack" style={{ gap: 6, flex: 'none' }}>
+          <div className="row row--between">
+            <span className="t-label c-gray500">케미 게이지</span>
+            <span className="t-title2 c-red">{score}</span>
           </div>
-          {s.mood !== 'calm' && <Tag>{s.mood === 'heart' ? '설렌 순간' : '파토날 뻔한 순간'}</Tag>}
-          <p className="t-body-strong center">“{s.line}”</p>
+          <div className="date-gauge__track"><div className="date-gauge__fill" style={{ width: `${score}%` }} /></div>
+        </div>
+        <div className="date-stage">
+          <div className={`date-stage__tint date-stage__tint--heart${s.mood === 'heart' ? ' is-on' : ''}`} />
+          <div className={`date-stage__tint date-stage__tint--crisis${s.mood === 'crisis' ? ' is-on' : ''}`} />
+          <div className="date-stage__head" key={`h${i}`}>
+            <span className="t-label" style={{ opacity: 0.8 }}>장면 {i + 1}/{n} · {s.scene}</span>
+            <span className="t-body-strong" style={{ animationDelay: '.1s' }}>{s.event}</span>
+          </div>
+          <div className="date-snow date-snow--me" style={{ transform: `translateX(${gap}px)` }}><img src={snowImg(assistant.color)} alt={assistant.name} /></div>
+          <div className="date-snow date-snow--you" style={{ transform: `translateX(${-gap}px)`, animationDelay: '.15s' }}><img src={snowImg(result.candidate.color)} alt={result.candidate.assistantName} /></div>
+          <p key={`b${i}`} className={`date-bubble t-body-strong ${mine ? 'date-bubble--me' : 'date-bubble--you'}`}>{s.line}</p>
+          {s.mood === 'heart' && (
+            <div key={`m${i}`} aria-hidden>
+              {[-26, 4, 30, -8].map((x, k) => <img key={k} className="date-heart" src="/heart.svg" alt="" style={{ left: `calc(50% + ${x}px)`, animationDelay: `${0.6 + k * 0.45}s` }} />)}
+            </div>
+          )}
+          {s.mood === 'crisis' && (
+            <svg key={`z${i}`} className="date-bolt" width="34" height="44" viewBox="0 0 34 44" aria-hidden><path d="M20 2 4 25h11l-3 17 18-25H19l1-15Z" fill="#FFD84D" stroke="#1E1E24" strokeWidth="2" strokeLinejoin="round" /></svg>
+          )}
+          {s.mood !== 'calm' && <span key={`t${i}`} className={`date-mood date-mood--${s.mood} t-label`}>{s.mood === 'heart' ? '설렘!' : '파토 위기!'}</span>}
+        </div>
+        <div className="date-steps">
+          {result.scenes.map((x, j) => <span key={j} className={`date-step t-caption${j <= i ? ' is-done' : ''}`}>{x.scene}</span>)}
         </div>
       </div>
-      <Bottom point={last ? '결과로 돌아가기' : '건너뛰기'} onPoint={last ? onDone : () => setI(result.scenes.length - 1)} />
+      <Bottom point={last ? '데이트 결과 보기' : '건너뛰고 결과 보기'} onPoint={onDone} />
     </section>
   )
 }

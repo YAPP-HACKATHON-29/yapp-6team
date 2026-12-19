@@ -29,7 +29,7 @@ export default function App() {
   }
   const onPick = async (c: Candidate) => {
     setLoading(true)
-    try { setResult(await simulateDate(c)); go('result') } catch { toast('데이트를 다녀오지 못했어요') } finally { setLoading(false) }
+    try { setResult(await simulateDate(c)); go('watch') } catch { toast('데이트를 다녀오지 못했어요') } finally { setLoading(false) }
   }
 
   return (

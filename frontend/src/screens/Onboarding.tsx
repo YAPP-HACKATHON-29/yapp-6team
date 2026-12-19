@@ -1,10 +1,20 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Bottom, Heading, SmallButton, Snowfall, SpeechBubble, TopBar } from '../components/ui'
 import { CHARACTERS, PROMPT, snowImg } from '../data/characters'
 import type { Assistant, Trait } from '../data/types'
 
 // O1 비서 인사: 벽난로 방 그림 위로 빨간 빛이 번져요
 export function Intro({ onNext }: { onNext: () => void }) {
+  const total = [...HEADLINE].length
+  const reduce = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  const [typed, setTyped] = useState(reduce ? total : 0)
+  const [login, setLogin] = useState(false)
+  const typing = typed < total
+  useEffect(() => {
+    if (!typing) return
+    const t = setTimeout(() => setTyped((n) => n + 1), typed === 0 ? 500 : HEADLINE[typed] === '\n' ? 220 : 85)
+    return () => clearTimeout(t)
+  }, [typed, typing])
   return (
     <section className="screen">
       <div className="hero-bg" aria-hidden>
@@ -20,16 +30,28 @@ export function Intro({ onNext }: { onNext: () => void }) {
       <div className="body body--grow" style={{ paddingTop: 54, gap: 12 }}>
         <div className="heading" style={{ gap: 6 }}>
           <p className="t-label" style={{ color: 'rgba(255, 255, 255, 0.85)' }}>나의 크리스마스 비서</p>
-          <h2 className="t-display c-white">올해도 혼자<br />보내시려구요?</h2>
+          <h2 className="t-display c-white" aria-label={HEADLINE.replace('\n', ' ')}>
+            {[...HEADLINE].map((ch, i) => ch === '\n' ? <br key={i} /> : <span key={i} aria-hidden style={{ opacity: i < typed ? 1 : 0 }}>{ch}</span>)}
+            <span className={`type-caret${typing ? '' : ' type-caret--done'}`} aria-hidden />
+          </h2>
         </div>
-        <span className="t-body-strong c-red" style={{ alignSelf: 'flex-start', background: 'var(--white)', padding: '9px 16px', borderRadius: '20px 20px 20px 6px' }}>
+        <span className={`t-body-strong c-red intro-chip${typing ? '' : ' intro-chip--in'}`}>
           저는 주인님을 그렇게 둘 순 없어요!
         </span>
       </div>
-      <div style={{ zIndex: 3, marginTop: 'auto' }}><Bottom point="좋아, 날 도와줘" onPoint={onNext} /></div>
+      <div style={{ zIndex: 3, marginTop: 'auto' }}>
+        <div className="bottom">
+          <button className={`btn-point t-button intro-cta${login ? ' intro-cta--kakao' : ''}`} onClick={() => (login ? onNext() : setLogin(true))}>
+            <span className="intro-cta__label intro-cta__label--help">좋아, 날 도와줘</span>
+            <span className="intro-cta__label intro-cta__label--kakao"><img src="/kakao.svg" width={18} height={18} alt="" />카카오로 시작하기</span>
+          </button>
+        </div>
+      </div>
     </section>
   )
 }
+
+const HEADLINE = '올해도 혼자\n보내시려구요?'
 
 // O2 나에 대해 알려주세요
 export function PromptCopy({ onBack, onNext, toast }: { onBack: () => void; onNext: () => void; toast: (m: string) => void }) {

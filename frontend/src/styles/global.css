@@ -151,3 +151,31 @@ p, h1, h2 { margin: 0; }
 /* 첫 화면: 방 그림과 눈사람을 시안의 375 무대에 함께 붙여 화면 폭이 달라도 어긋나지 않게 */
 .screen > .intro-stage, .hero-bg .intro-stage { position: absolute; top: 0; left: 50%; width: 375px; height: 100%; transform: translateX(-50%); pointer-events: none; }
 .intro-stage > img { position: absolute; max-width: none; object-fit: cover; }
+
+/* 첫 화면: 제목이 한 글자씩 써지고, 끝나면 말풍선이 또잉 하고 튀어나와요 */
+.type-caret { display: inline-block; width: 3px; height: 30px; margin-left: 3px; vertical-align: -4px; border-radius: 2px; background: var(--white); animation: caret-blink .9s steps(1) infinite; }
+.type-caret--done { animation: caret-out .4s ease .5s forwards; }
+@keyframes caret-blink { 50% { opacity: 0; } }
+@keyframes caret-out { to { opacity: 0; } }
+.intro-chip { align-self: flex-start; background: var(--white); padding: 9px 16px; border-radius: 20px 20px 20px 6px; transform-origin: 0 100%; opacity: 0; transform: scale(.3); }
+.intro-chip--in { animation: chip-boing .7s cubic-bezier(.34, 1.56, .64, 1) .15s both; }
+@keyframes chip-boing {
+  0% { opacity: 0; transform: scale(.3); }
+  45% { opacity: 1; transform: scale(1.08); }
+  70% { transform: scale(.97); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+/* 첫 화면 버튼: 누르면 검은 버튼이 카카오 노란 버튼으로 부드럽게 바뀌어요 */
+.intro-cta { position: relative; overflow: hidden; transition: background-color .45s ease, transform .2s ease; }
+.intro-cta:active { transform: scale(.98); }
+.intro-cta--kakao { background: #FEE500; color: rgba(0, 0, 0, .85); }
+.intro-cta__label { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 8px; transition: opacity .3s ease, transform .4s cubic-bezier(.22, .61, .36, 1); }
+.intro-cta__label--kakao { opacity: 0; transform: translateY(14px); }
+.intro-cta--kakao .intro-cta__label--help { opacity: 0; transform: translateY(-14px); }
+.intro-cta--kakao .intro-cta__label--kakao { opacity: 1; transform: none; transition-delay: .12s; }
+@media (prefers-reduced-motion: reduce) {
+  .intro-chip { opacity: 1; transform: none; }
+  .intro-chip--in, .type-caret { animation: none; opacity: 0; }
+  .intro-chip--in { opacity: 1; }
+}
