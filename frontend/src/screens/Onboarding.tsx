@@ -159,9 +159,6 @@ export function SnowmanBorn({ assistant, onNext }: { assistant: Assistant; onNex
       <div className="hero-bg" aria-hidden>
         <div aria-hidden style={{ position: 'absolute', left: 'calc(50% + 7px)', top: 212, width: 469, height: 442, transform: 'translateX(-50%)' }}>
           <img className="heart-glow" src="/hero/born-heart.png" alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', maxWidth: 'none' }} />
-          <svg className="heart-line" viewBox="0 0 571 538" width="100%" height="100%" style={{ position: 'absolute', inset: 0 }}>
-            <path pathLength={1} d="M287 190 C250 120 95 115 92 250 C90 340 200 410 287 468 C374 410 484 340 482 250 C479 115 324 120 287 190 Z" />
-          </svg>
         </div>
       </div>
       <div className="body body--grow" style={{ paddingTop: 72, gap: 0 }}>
