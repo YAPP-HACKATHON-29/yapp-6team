@@ -221,7 +221,7 @@ export function HowItWorks({ assistant, onBack, onNext }: { assistant: Assistant
 // 탄생 화면 하트: 하트의 분홍 빛 테두리가 왼쪽부터 테두리를 따라 번지며 그려져요
 const HEART_D = 'M287 190 C250 120 95 115 92 250 C90 340 200 410 287 468 C374 410 484 340 482 250 C479 115 324 120 287 190 Z'
 function HeartDraw() {
-  const ease = { calcMode: 'spline', keyTimes: '0;1', keySplines: '.45 .05 .35 1' } as const
+  const ease = { calcMode: 'spline', keyTimes: '0;1', keySplines: '.3 .15 .3 1' } as const
   if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     return <img src="/hero/born-heart.png" alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', maxWidth: 'none' }} />
   }
