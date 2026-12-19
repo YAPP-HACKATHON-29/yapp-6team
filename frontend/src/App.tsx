@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { createAssistant, getCandidates, getLiveChat, saveTraits, simulateDate } from './api/client'
+import { KAKAO_LOGIN_URL, createAssistant, getCandidates, getLiveChat, getMyAssistant, restoreLogin, saveTraits, simulateDate, useMock } from './api/client'
 import type { Assistant, Candidate, ChatMessage, DateResult } from './data/types'
 import { HowItWorks, Intro, Paste, ProfileReview, PromptCopy, SnowmanBorn } from './screens/Onboarding'
 import { Candidates, DateResultScreen, DateWatch, Home } from './screens/Main'
@@ -18,6 +18,31 @@ export default function App() {
   const toast = (m: string) => { setToastMsg(m); setTimeout(() => setToastMsg(null), 1800) }
   const go = (s: Step) => { setStep(s); window.scrollTo(0, 0) }
 
+  // 카카오 로그인에서 돌아왔을 때 (/?login=ok|cancel|fail|unavailable).
+  // 실패해도 로그인 없이 다음 화면으로 넘어가서 시연이 막히지 않게 해요.
+  useEffect(() => {
+    const login = new URLSearchParams(window.location.search).get('login')
+    if (!login) return
+    window.history.replaceState(null, '', window.location.pathname)
+    if (login !== 'ok') {
+      toast(login === 'cancel' ? '로그인을 취소했어요. 그냥 시작할게요' : '카카오 로그인 없이 시작할게요')
+      go('prompt')
+      return
+    }
+    restoreLogin()
+      .then(async (s) => {
+        if (!s.hasSnowman) return go('prompt')
+        setAssistant(await getMyAssistant())
+        go('home')
+      })
+      .catch(() => { toast('카카오 로그인 없이 시작할게요'); go('prompt') })
+  }, [])
+
+  const startKakao = () => {
+    if (useMock) return go('prompt')
+    window.location.href = KAKAO_LOGIN_URL
+  }
+
   useEffect(() => {
     if (step === 'home') getLiveChat().then(setChat).catch(() => toast('대화를 불러오지 못했어요'))
     if (step === 'candidates' && candidates.length === 0) getCandidates().then(setCandidates).catch(() => toast('후보를 불러오지 못했어요'))
@@ -34,7 +59,7 @@ export default function App() {
 
   return (
     <main className="app">
-      {step === 'intro' && <Intro onNext={() => go('prompt')} />}
+      {step === 'intro' && <Intro onNext={startKakao} />}
       {step === 'prompt' && <PromptCopy onBack={() => go('intro')} onNext={() => go('paste')} toast={toast} />}
       {step === 'paste' && <Paste onBack={() => go('prompt')} onSubmit={onPaste} loading={loading} />}
       {step === 'review' && assistant && (

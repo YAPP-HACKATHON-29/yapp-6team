@@ -178,6 +178,11 @@ export async function restoreLogin(): Promise<LoginState> {
   return { loggedIn: me.loggedIn, nickname: me.user?.nickname ?? null, hasSnowman: Boolean(me.snowman) }
 }
 
+/** 4번 GET /api/snowmen/{id}: 이 기기에 저장된 내 눈사람 (로그인 후 이어 보기) */
+export async function getMyAssistant(): Promise<Assistant> {
+  return toAssistant(await request<SnowmanRes>(`/api/snowmen/${session().id}`, { auth: true }))
+}
+
 /** 로그인 전에 만든 눈사람을 방금 로그인한 계정에 연결해요. */
 export async function linkSnowmanToKakao(): Promise<void> {
   if (useMock) return

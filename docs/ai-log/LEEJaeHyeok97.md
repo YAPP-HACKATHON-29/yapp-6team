@@ -23,3 +23,4 @@
 - 14:59 [작업] 카카오 로그인 API 5개(lib/auth, api/auth)와 users 테이블을 AI로 구현. 의존성 없이 카카오 REST + WebCrypto HMAC 세션 쿠키. 가짜 카카오·Supabase 로 흐름 테스트 통과 (api/auth, lib/auth, supabase/2026-12-19-04-users.sql)
   - 확인한 것: state 불일치·취소·토큰 실패 시 첫 화면으로, 같은 계정 재로그인 시 사용자 1명, 위조 쿠키 거부, 로그인 전 눈사람 연결, 로그인 후 생성 시 자동 연결, 다른 기기에서 ownerToken 복원
   - 확인 못 한 것: 실제 카카오 콘솔 설정과 실제 로그인
+- 15:08 [작업] 프론트가 만든 「카카오로 시작하기」 버튼을 로그인 API에 연결. 돌아오면 계정의 눈사람으로 이어 보기, 실패·취소·키 없음이면 로그인 없이 다음 화면으로 (frontend/src/App.tsx, frontend/src/api/client.ts)
