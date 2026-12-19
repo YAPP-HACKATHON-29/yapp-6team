@@ -138,10 +138,6 @@ p, h1, h2 { margin: 0; }
 .trait { display: flex; gap: 12px; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--gray-100); }
 .pill-fill { padding: 6px 12px; border-radius: var(--radius-pill); background: var(--red-50); color: var(--red-500); white-space: nowrap; flex: none; }
 
-/* 탄생 화면 하트: 화면이 뜨자마자 하트 빛이 가운데서 은은하게 번지며 생겨요 */
-.heart-glow { opacity: 0; transform: scale(.88); filter: blur(10px); animation: heart-glow-in 1.4s cubic-bezier(.22, .61, .36, 1) .15s forwards; }
-@keyframes heart-glow-in { to { opacity: 1; transform: none; filter: blur(0); } }
-@media (prefers-reduced-motion: reduce) { .heart-glow { animation: none; opacity: 1; transform: none; filter: none; } }
 
 /* 첫 화면: 방 그림과 눈사람을 시안의 375 무대에 함께 붙여 화면 폭이 달라도 어긋나지 않게 */
 .screen > .intro-stage, .hero-bg .intro-stage { position: absolute; top: 0; left: 50%; width: 375px; height: 100%; transform: translateX(-50%); pointer-events: none; }

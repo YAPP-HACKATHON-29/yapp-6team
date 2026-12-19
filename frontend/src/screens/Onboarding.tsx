@@ -158,7 +158,7 @@ export function SnowmanBorn({ assistant, onNext }: { assistant: Assistant; onNex
     <section className="screen">
       <div className="hero-bg" aria-hidden>
         <div aria-hidden style={{ position: 'absolute', left: 'calc(50% + 7px)', top: 212, width: 469, height: 442, transform: 'translateX(-50%)' }}>
-          <img className="heart-glow" src="/hero/born-heart.png" alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', maxWidth: 'none' }} />
+          <HeartDraw />
         </div>
       </div>
       <div className="body body--grow" style={{ paddingTop: 72, gap: 0 }}>
@@ -215,5 +215,34 @@ export function HowItWorks({ assistant, onBack, onNext }: { assistant: Assistant
       </div>
       <Bottom point="다음" onPoint={onNext} />
     </section>
+  )
+}
+
+// 탄생 화면 하트: 분홍 선이 왼쪽부터 테두리를 따라 그려지고, 선이 지나간 자리부터 하트 빛이 번져요
+const HEART_D = 'M287 190 C250 120 95 115 92 250 C90 340 200 410 287 468 C374 410 484 340 482 250 C479 115 324 120 287 190 Z'
+function HeartDraw() {
+  const ease = { calcMode: 'spline', keyTimes: '0;1', keySplines: '.45 .05 .35 1' } as const
+  if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    return <img src="/hero/born-heart.png" alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', maxWidth: 'none' }} />
+  }
+  return (
+    <svg viewBox="0 0 571 538" width="100%" height="100%" style={{ position: 'absolute', inset: 0, overflow: 'visible' }}>
+      <defs>
+        <filter id="heart-soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="26" /></filter>
+        <mask id="heart-reveal" maskUnits="userSpaceOnUse" x="-100" y="-100" width="771" height="738">
+          <path d={HEART_D} fill="none" stroke="#fff" strokeWidth="170" strokeLinecap="round" pathLength={1} strokeDasharray="1 1" strokeDashoffset="1" filter="url(#heart-soft)">
+            <animate attributeName="stroke-dashoffset" from="1" to="0" begin=".3s" dur="1.9s" fill="freeze" {...ease} />
+          </path>
+          <rect x="-100" y="-100" width="771" height="738" fill="#fff" opacity="0">
+            <animate attributeName="opacity" from="0" to="1" begin="1.9s" dur=".7s" fill="freeze" />
+          </rect>
+        </mask>
+      </defs>
+      <image href="/hero/born-heart.png" width="571" height="538" preserveAspectRatio="xMidYMid slice" mask="url(#heart-reveal)" />
+      <path d={HEART_D} fill="none" stroke="#FF8FB3" strokeWidth="4" strokeLinecap="round" pathLength={1} strokeDasharray="1 1" strokeDashoffset="1" style={{ filter: 'drop-shadow(0 0 6px rgba(255, 120, 170, .55))' }}>
+        <animate attributeName="stroke-dashoffset" from="1" to="0" begin=".3s" dur="1.9s" fill="freeze" {...ease} />
+        <animate attributeName="opacity" from="1" to="0" begin="2s" dur=".8s" fill="freeze" />
+      </path>
+    </svg>
   )
 }
