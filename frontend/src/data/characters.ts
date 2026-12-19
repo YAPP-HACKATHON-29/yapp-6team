@@ -19,8 +19,8 @@ export const CHARACTERS: Record<SnowColor, Character> = {
 }
 
 export const snowImg = (c: SnowColor) => `/snowman/${c}.png`
-// 옆모습(오른쪽을 봄)·서 있는 앞모습. 빨강은 옆모습이 없어 기본 그림을 써요
-const HAS_SIDE: SnowColor[] = ['blue', 'yellow', 'pink', 'green', 'purple']
+// 옆모습(오른쪽을 봄)·서 있는 앞모습
+const HAS_SIDE: SnowColor[] = ['blue', 'yellow', 'pink', 'green', 'purple', 'red']
 export const hasSide = (c: SnowColor) => HAS_SIDE.includes(c)
 export const snowSide = (c: SnowColor) => (hasSide(c) ? `/snowman/${c}-side.png` : snowImg(c))
 export const snowHead = (c: SnowColor) => `/snowman/${c}-head.png`
