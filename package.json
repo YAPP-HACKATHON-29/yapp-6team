@@ -1,0 +1,8 @@
+{
+  "name": "yapp-6team",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  }
+}
