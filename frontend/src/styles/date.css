@@ -3,7 +3,7 @@
 .date-gauge__fill { height: 100%; border-radius: inherit; background: var(--red-500); transition: width .9s cubic-bezier(.22, .61, .36, 1); }
 
 .date-stage { position: relative; flex: 1 1 380px; min-height: 300px; max-height: 420px; border-radius: 24px; overflow: hidden; background: #1c2340; }
-.date-stage__bg { position: absolute; inset: 0; background: center / cover no-repeat; animation: date-bg-in .8s ease both; }
+.date-stage__bg { position: absolute; inset: 0; background: center bottom / cover no-repeat; animation: date-bg-in .8s ease both; }
 @keyframes date-bg-in { from { opacity: 0; transform: scale(1.04); } to { opacity: 1; transform: none; } }
 .date-stage::before { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, rgba(20, 22, 40, .55) 0%, rgba(20, 22, 40, .05) 45%, rgba(20, 22, 40, .35) 100%); }
 .date-stage__tint { position: absolute; inset: 0; z-index: 1; opacity: 0; transition: opacity .8s ease; pointer-events: none; }
