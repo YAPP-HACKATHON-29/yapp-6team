@@ -42,7 +42,13 @@ export interface CandidateChat {
   comment: string;
 }
 
-export type SceneName = 'tree' | 'cafe' | 'market' | 'dinner' | 'walk';
+/**
+ * 데이트 장소. dinner 는 식당 앞(저녁), bungeoppang 은 붕어빵 가게 앞, rink 는 아이스링크,
+ * carousel 은 회전목마, bridge 는 전망대·다리 야경. 데이트마다 이 중 5곳을 고른다.
+ */
+export type SceneName =
+  | 'tree' | 'cafe' | 'market' | 'dinner' | 'walk'
+  | 'rink' | 'bungeoppang' | 'carousel' | 'bridge';
 export type SceneEvent = '설렘' | '위기' | null;
 
 /** 데이트 장면 하나. mood: -2~2, line: 40자 이내, desc: 장면에서 일어난 일 30자 이내 */
@@ -79,7 +85,7 @@ export interface Crisis {
 }
 
 /**
- * 데이트 시뮬레이션 결과. scenes 는 tree, cafe, market, dinner, walk 순서로 정확히 5개이고,
+ * 데이트 시뮬레이션 결과. scenes 는 서로 다른 장소 정확히 5개 (첫 장면 tree, 마지막은 walk 나 bridge 가 기본)이고,
  * 그중 정확히 1개가 "위기" 장면이다. crisis 는 그 위기의 근거와 두 사람의 대처.
  */
 export interface DateResult {

@@ -3,7 +3,7 @@
  * 고칠 수 없을 만큼 망가진 응답이면 InvalidResponseError 를 던진다 (재시도 후 기본 결과).
  */
 import {
-  SCENE_ORDER, chemistry as fallbackChemistry, fallbackChat, fallbackChatLine,
+  DATE_SCENES, ENDING_SCENES, SCENE_NAMES, chemistry as fallbackChemistry, spareScene, fallbackChat, fallbackChatLine,
   COLOR_REASON, fallbackGreetings, fallbackScene, fallbackSummary, genericDesc, guessColor, safe,
 } from './fallbacks.js';
 import {
@@ -100,22 +100,32 @@ export function parseChat(n: Json, me: Persona, partner: Persona): CandidateChat
 // ---------- 7번 ----------
 
 export function parseDate(n: Json, a: Persona, b: Persona): DateResult {
-  // 장면 이름으로 찾고, 이름이 이상하면 위치로 짝짓는다
-  const byName = new Map<SceneName, Json>();
-  const unnamed: Json[] = [];
+  // AI 가 고른 장소를 순서대로 쓴다. 이름이 이상하거나 겹치면 아직 안 쓴 장소로 바꾼다
+  const used = new Set<SceneName>();
+  let slots: { name: SceneName; s?: Json }[] = [];
   for (const raw of arr(n.scenes)) {
+    if (slots.length >= SCENE_NAMES.length) break;
     const s = obj(raw);
-    const name = (typeof s.scene === 'string' ? s.scene : '').trim().toLowerCase() as SceneName;
-    if (SCENE_ORDER.includes(name) && !byName.has(name)) byName.set(name, s);
-    else unnamed.push(s);
+    let name = sceneName(s.scene);
+    if (!name || used.has(name)) name = spareScene(used);
+    used.add(name);
+    slots.push({ name, s });
+  }
+  // 많으면 앞 장면들과 마지막(마무리) 장면을 남긴다
+  if (slots.length > DATE_SCENES) slots = [...slots.slice(0, DATE_SCENES - 1), slots[slots.length - 1]];
+  // 모자라면 기본 장면으로 채운다. 마지막이 마무리 장소면 그 앞에 끼운다
+  while (slots.length < DATE_SCENES) {
+    const name = spareScene(used);
+    used.add(name);
+    const last = slots[slots.length - 1];
+    if (last && ENDING_SCENES.includes(last.name)) slots.splice(slots.length - 1, 0, { name });
+    else slots.push({ name });
   }
 
   const parsed: Scene[] = [];
   const filled: boolean[] = [];
   let valid = 0;
-  SCENE_ORDER.forEach((name, i) => {
-    let s = byName.get(name);
-    if (!s && unnamed.length > 0) s = unnamed.shift();
+  slots.forEach(({ name, s }, i) => {
     const line = s ? text(s.line, SCENE_LINE_MAX) : '';
     if (!s || line === '') {
       parsed.push(fallbackScene(name));
@@ -160,10 +170,10 @@ function parseCrisis(n: Json, scenes: Scene[]): Crisis {
   if (cause === '' || a === '' || b === '') {
     throw new InvalidResponseError('위기의 근거나 대처가 없음');
   }
-  // 위기 장면 이름이 이상하면 event 가 "위기"인 첫 장면, 그것도 없으면 cafe
-  let scene = (typeof n.scene === 'string' ? n.scene : '').trim().toLowerCase() as SceneName;
-  if (!SCENE_ORDER.includes(scene)) {
-    scene = scenes.find((s) => s.event === '위기')?.scene ?? 'cafe';
+  // 위기 장소가 이번 데이트에 없으면 event 가 "위기"인 첫 장면, 그것도 없으면 가운데 장면
+  let scene = sceneName(n.scene);
+  if (!scene || !scenes.some((s) => s.scene === scene)) {
+    scene = scenes.find((s) => s.event === '위기')?.scene ?? scenes[Math.floor(scenes.length / 2)].scene;
   }
   const result = text(n.result, SCENE_LINE_MAX) || '서로 한발씩 양보하며 넘김';
   return { scene, cause, a, b, result };
@@ -195,6 +205,11 @@ function summary(n: Json, scenes: Scene[], crisis: Crisis): DateSummary {
 
 function linesWithEvent(scenes: Scene[], ev: '설렘' | '위기'): string[] {
   return scenes.filter((s) => s.event === ev).slice(0, 2).map((s) => s.line);
+}
+
+function sceneName(v: unknown): SceneName | null {
+  const name = (typeof v === 'string' ? v : '').trim().toLowerCase();
+  return (SCENE_NAMES as string[]).includes(name) ? (name as SceneName) : null;
 }
 
 function event(v: unknown): SceneEvent {
