@@ -234,8 +234,16 @@ export function DateWatch({ assistant, result, onDone }: { assistant: Assistant;
             <span className="t-label" style={{ opacity: 0.8 }}>장면 {i + 1}/{n} · {s.scene}</span>
             <span className="t-body-strong" style={{ animationDelay: '.1s' }}>{s.event}</span>
           </div>
-          <div className="date-snow date-snow--me" style={{ transform: `translateX(${gap}px)` }}><img src={snowImg(assistant.color)} alt={assistant.name} /></div>
-          <div className="date-snow date-snow--you" style={{ transform: `translateX(${-gap}px)`, animationDelay: '.15s' }}><img src={snowImg(result.candidate.color)} alt={result.candidate.assistantName} /></div>
+          {([['me', assistant.color, assistant.name, 1], ['you', result.candidate.color, result.candidate.assistantName, -1]] as const).map(([who, color, name, face]) => {
+            const speaking = (who === 'me') === mine
+            return (
+              <div key={who} className={`date-snow date-snow--${who} is-${s.mood}`} style={{ transform: `translateX(${gap * face}px)`, ['--face' as string]: face }}>
+                <div className="date-snow__body">
+                  <img key={i} className={speaking ? 'is-speaking' : 'is-listening'} src={snowImg(color)} alt={name} style={i === 0 ? { animationDelay: speaking ? '1.4s, 2.15s' : '1.9s, 3s' } : undefined} />
+                </div>
+              </div>
+            )
+          })}
           <p key={`b${i}`} className={`date-bubble t-body-strong ${mine ? 'date-bubble--me' : 'date-bubble--you'}`}>{s.line}</p>
           {s.mood === 'heart' && (
             <div key={`m${i}`} aria-hidden>
