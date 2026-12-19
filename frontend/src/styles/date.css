@@ -45,7 +45,7 @@
 
 .date-mood { position: absolute; left: 50%; bottom: 228px; translate: -50% 0; padding: 4px 10px; border-radius: var(--radius-pill); white-space: nowrap; animation: date-boing .5s cubic-bezier(.34, 1.56, .64, 1) .9s both; }
 .date-mood--heart { background: var(--white); color: var(--red-500); }
-.date-mood--crisis { background: var(--white); color: var(--gray-700); }
+.date-mood--crisis { background: #2A2230; color: var(--red-200); box-shadow: inset 0 0 0 1px rgba(255, 179, 184, .35); }
 
 .date-heart { position: absolute; bottom: 120px; width: 18px; height: 18px; opacity: 0; animation: date-rise 2.6s ease-out both; }
 @keyframes date-rise { 0% { opacity: 0; transform: translateY(0) scale(.6); } 20% { opacity: .95; } 100% { opacity: 0; transform: translateY(-120px) scale(1); } }
