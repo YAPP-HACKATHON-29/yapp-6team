@@ -62,10 +62,30 @@ export interface DateSummary {
   tip: string;
 }
 
-/** 데이트 시뮬레이션 결과. scenes 는 tree, cafe, market, dinner, walk 순서로 정확히 5개. */
+/**
+ * 데이트의 위기 장면 상세. 데이트마다 정확히 1개.
+ * scene 은 scenes 중 event 가 "위기"인 장면과 같다.
+ */
+export interface Crisis {
+  scene: SceneName;
+  /** 근거: 두 사람의 프로필 중 어떤 차이에서 위기가 생겼는지 */
+  cause: string;
+  /** a 의 대처 대사 */
+  a: string;
+  /** b 의 대처 대사 */
+  b: string;
+  /** 위기를 어떻게 넘겼는지 */
+  result: string;
+}
+
+/**
+ * 데이트 시뮬레이션 결과. scenes 는 tree, cafe, market, dinner, walk 순서로 정확히 5개이고,
+ * 그중 정확히 1개가 "위기" 장면이다. crisis 는 그 위기의 근거와 두 사람의 대처.
+ */
 export interface DateResult {
   chemistry: number;
   scenes: Scene[];
+  crisis: Crisis;
   summary: DateSummary;
 }
 

@@ -4,7 +4,7 @@
  */
 import {
   emptyPersona, visibleOnly,
-  type CandidateChat, type ChatLine, type DateResult, type DateSummary,
+  type CandidateChat, type ChatLine, type Crisis, type DateResult, type DateSummary,
   type Greetings, type Persona, type Scene, type SceneName, type SnowColor,
 } from './types.js';
 
@@ -90,7 +90,19 @@ export function fallbackDate(a: Persona | null | undefined, b: Persona | null | 
   return {
     chemistry: chemistry(visibleOnly(safe(a)), visibleOnly(safe(b))),
     scenes: SCENE_ORDER.map(fallbackScene),
+    crisis: fallbackCrisis(),
     summary: fallbackSummary(),
+  };
+}
+
+/** 기본 위기 상세. fallbackScene('cafe') 의 민트초코 위기와 짝이 맞는다. */
+export function fallbackCrisis(): Crisis {
+  return {
+    scene: 'cafe',
+    cause: '카페 메뉴 앞에서 민트초코 취향이 정반대로 갈림',
+    a: '민트초코는 치약 맛 아니에요...?',
+    b: '한 입만 먹어 봐요, 생각이 바뀔걸요?',
+    result: '각자 메뉴 시키고 한 입씩 바꿔 먹기로 함',
   };
 }
 

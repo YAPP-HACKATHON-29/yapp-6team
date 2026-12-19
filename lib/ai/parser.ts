@@ -8,7 +8,7 @@ import {
 } from './fallbacks.js';
 import {
   SNOW_COLORS, visibleOnly,
-  type CandidateChat, type ChatLine, type DateResult, type DateSummary,
+  type CandidateChat, type ChatLine, type Crisis, type DateResult, type DateSummary,
   type Greetings, type Persona, type Scene, type SceneEvent, type SceneName,
 } from './types.js';
 
@@ -104,20 +104,23 @@ export function parseDate(n: Json, a: Persona, b: Persona): DateResult {
     else unnamed.push(s);
   }
 
-  const scenes: Scene[] = [];
+  const parsed: Scene[] = [];
+  const filled: boolean[] = [];
   let valid = 0;
   SCENE_ORDER.forEach((name, i) => {
     let s = byName.get(name);
     if (!s && unnamed.length > 0) s = unnamed.shift();
     const line = s ? text(s.line, SCENE_LINE_MAX) : '';
     if (!s || line === '') {
-      scenes.push(fallbackScene(name));
+      parsed.push(fallbackScene(name));
+      filled.push(true);
       return;
     }
     valid++;
+    filled.push(false);
     let speaker = (typeof s.speaker === 'string' ? s.speaker : '').trim().toLowerCase();
     if (speaker !== 'a' && speaker !== 'b') speaker = i % 2 === 0 ? 'a' : 'b';
-    scenes.push({
+    parsed.push({
       scene: name,
       mood: clamp(intOr(s.mood, 0), -2, 2),
       event: event(s.event),
@@ -128,19 +131,52 @@ export function parseDate(n: Json, a: Persona, b: Persona): DateResult {
   });
   if (valid === 0) throw new InvalidResponseError('쓸 수 있는 장면이 없음');
 
+  const crisis = parseCrisis(obj(n.crisis), parsed);
+  const scenes = withSingleCrisis(parsed, filled, crisis);
+
   const chem = intOr(n.chemistry, fallbackChemistry(visibleOnly(safe(a)), visibleOnly(safe(b))));
-  return { chemistry: clamp(chem, 0, 100), scenes, summary: summary(obj(n.summary), scenes) };
+  return { chemistry: clamp(chem, 0, 100), scenes, crisis, summary: summary(obj(n.summary), scenes, crisis) };
 }
 
-function summary(n: Json, scenes: Scene[]): DateSummary {
+/** 위기 상세. 근거와 두 사람의 대처가 모두 있어야 한다 (없으면 재요청). */
+function parseCrisis(n: Json, scenes: Scene[]): Crisis {
+  const cause = text(n.cause, 60);
+  const a = text(n.a, SCENE_LINE_MAX);
+  const b = text(n.b, SCENE_LINE_MAX);
+  if (cause === '' || a === '' || b === '') {
+    throw new InvalidResponseError('위기의 근거나 대처가 없음');
+  }
+  // 위기 장면 이름이 이상하면 event 가 "위기"인 첫 장면, 그것도 없으면 cafe
+  let scene = (typeof n.scene === 'string' ? n.scene : '').trim().toLowerCase() as SceneName;
+  if (!SCENE_ORDER.includes(scene)) {
+    scene = scenes.find((s) => s.event === '위기')?.scene ?? 'cafe';
+  }
+  const result = text(n.result, SCENE_LINE_MAX) || '서로 한발씩 양보하며 넘김';
+  return { scene, cause, a, b, result };
+}
+
+/** 위기 장면을 정확히 1개로 맞춘다: crisis.scene 은 위기(mood 음수), 나머지 장면의 "위기" 표시는 지운다. */
+function withSingleCrisis(scenes: Scene[], filled: boolean[], crisis: Crisis): Scene[] {
+  return scenes.map((s, i) => {
+    if (s.scene === crisis.scene) {
+      // 기본 장면으로 채운 자리가 위기로 지정되면 기본 대사가 위기와 어긋나므로 a 의 대처 대사로 바꾼다
+      return filled[i]
+        ? { ...s, mood: Math.min(s.mood, -1), event: '위기', speaker: 'a', line: crisis.a, desc: genericDesc(s.scene) }
+        : { ...s, mood: Math.min(s.mood, -1), event: '위기' };
+    }
+    return s.event === '위기' ? { ...s, event: null } : s;
+  });
+}
+
+function summary(n: Json, scenes: Scene[], crisis: Crisis): DateSummary {
   let heart = list(n.heart, 3, 40);
-  let crisis = list(n.crisis, 3, 40);
-  // 요약이 비면 장면에서 직접 뽑는다 (장면과 요약이 어긋나지 않도록)
+  let crisisPoints = list(n.crisis, 2, 40);
+  // 요약이 비면 장면과 위기 상세에서 직접 뽑는다 (장면과 요약이 어긋나지 않도록)
   if (heart.length === 0) heart = linesWithEvent(scenes, '설렘');
-  if (crisis.length === 0) crisis = linesWithEvent(scenes, '위기');
+  if (crisisPoints.length === 0) crisisPoints = [cut(crisis.cause, 40)];
   let tip = text(n.tip, 60);
   if (tip === '') tip = fallbackSummary().tip;
-  return { heart, crisis, tip };
+  return { heart, crisis: crisisPoints, tip };
 }
 
 function linesWithEvent(scenes: Scene[], ev: '설렘' | '위기'): string[] {
