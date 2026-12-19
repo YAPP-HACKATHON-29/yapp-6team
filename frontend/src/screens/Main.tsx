@@ -31,7 +31,7 @@ export function Home({ assistant, chat, met = [], onCandidates, onNotices }: { a
     <section className="screen screen--flush">
       <header style={{ position: 'relative', flex: 'none', overflow: 'hidden', background: 'var(--red-500)', borderRadius: '0 0 var(--radius-lg) var(--radius-lg)', padding: 'max(44px, env(safe-area-inset-top)) 0 28px' }}>
         <div className="row row--between" style={{ padding: '6px 20px' }}>
-          <h1 className="t-title2 c-white">눈맞춤</h1>
+          <h1 className="t-title2 c-white">눈사랑</h1>
           <button onClick={goNotices} aria-label="알림" style={{ position: 'relative', width: 24, height: 24 }}>
             <img src="/bell.svg" width={24} height={24} alt="" />
             {noti && <span style={{ position: 'absolute', top: 0, right: 0, width: 8, height: 8, borderRadius: '50%', background: 'var(--gray-900)', border: '1.5px solid var(--white)' }} />}
