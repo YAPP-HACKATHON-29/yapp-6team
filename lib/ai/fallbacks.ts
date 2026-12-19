@@ -148,19 +148,44 @@ export function fallbackGreetings(summary: DateSummary | null | undefined): Gree
 
 // ---------- 공통 ----------
 
-/** 공통 관심사·주제가 많을수록 높게, 같은 두 사람이면 항상 같은 값 (55~95). */
+/**
+ * 규칙 기반 케미 (40~95). 같은 두 사람이면 항상 같은 값이고, A·B 순서를 바꿔도 같다.
+ * 60 + 겹치는 관심사·주제 x 8 - 한쪽이 피하는 주제를 상대가 좋아하면 x 8 + 0~9 고정값
+ */
 export function chemistry(a: Persona, b: Persona): number {
-  const score = 65 + shared(a, b).length * 8 + floorMod(javaHash(`${a.oneLiner}|${b.oneLiner}`), 10);
-  return Math.max(55, Math.min(95, score));
+  // shared(a, b) 는 a 쪽 항목 기준이라 방향마다 개수가 다를 수 있다 → 큰 쪽을 써서 순서와 무관하게
+  const sharedCount = Math.max(shared(a, b).length, shared(b, a).length);
+  const conflicts = conflictCount(a, b) + conflictCount(b, a);
+  const pairKey = a.oneLiner <= b.oneLiner ? `${a.oneLiner}|${b.oneLiner}` : `${b.oneLiner}|${a.oneLiner}`;
+  const score = 60 + sharedCount * 8 - conflicts * 8 + floorMod(javaHash(pairKey), 10);
+  return Math.max(40, Math.min(95, score));
 }
 
+/** a 의 관심사·주제 중 b 와 겹치는 것. "디저트"와 "디저트 이야기"처럼 한쪽이 다른 쪽을 포함해도 겹친 것으로 본다. */
 function shared(a: Persona, b: Persona): string[] {
-  const mine = new Set([...a.interests, ...a.likeTopics]);
+  const theirs = [...b.interests, ...b.likeTopics];
   const result: string[] = [];
-  for (const s of [...b.interests, ...b.likeTopics]) {
-    if (mine.has(s) && !result.includes(s)) result.push(s);
+  for (const mine of [...a.interests, ...a.likeTopics]) {
+    if (theirs.some((t) => similar(mine, t)) && !result.includes(mine)) result.push(mine);
   }
   return result;
+}
+
+/** from 이 피하는 주제를 to 가 좋아하는 개수. */
+function conflictCount(from: Persona, to: Persona): number {
+  const likes = [...to.interests, ...to.likeTopics];
+  return from.avoidTopics.filter((avoid) => likes.some((like) => similar(avoid, like))).length;
+}
+
+function similar(x: string, y: string): boolean {
+  const a = normalizeTopic(x);
+  const b = normalizeTopic(y);
+  if (a.length < 2 || b.length < 2) return a !== '' && a === b;
+  return a.includes(b) || b.includes(a);
+}
+
+function normalizeTopic(s: string): string {
+  return s.replace(/\s+/g, '').replace(/이야기|얘기/g, '').toLowerCase();
 }
 
 function first(list: string[], fallback: string): string {
