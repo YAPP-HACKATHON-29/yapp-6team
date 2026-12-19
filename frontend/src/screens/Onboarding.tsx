@@ -32,7 +32,6 @@ export function Intro({ onNext }: { onNext: () => void }) {
           <p className="t-label" style={{ color: 'rgba(255, 255, 255, 0.85)' }}>나의 크리스마스 비서</p>
           <h2 className="t-display c-white" aria-label={HEADLINE.replace('\n', ' ')}>
             {[...HEADLINE].map((ch, i) => ch === '\n' ? <br key={i} /> : <span key={i} aria-hidden style={{ opacity: i < typed ? 1 : 0 }}>{ch}</span>)}
-            <span className={`type-caret${typing ? '' : ' type-caret--done'}`} aria-hidden />
           </h2>
         </div>
         <span className={`t-body-strong c-red intro-chip${typing ? '' : ' intro-chip--in'}`}>
