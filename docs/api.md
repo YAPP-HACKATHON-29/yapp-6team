@@ -196,6 +196,24 @@ traits ↔ persona (프론트 `TRAIT_LABELS` 순서):
 | `desc` | `event` |
 | `line` | `line` |
 
+## 카카오 로그인 (선택 기능)
+
+로그인하지 않아도 모든 기능이 `ownerToken` 으로 동작한다. 로그인하면 눈사람을 계정에 연결해 다른 기기에서 이어 쓸 수 있다.
+
+| 메서드 | 경로 | 하는 일 |
+| --- | --- | --- |
+| GET | `/api/auth/kakao` | 카카오 동의 화면으로 이동 (state 쿠키) |
+| GET | `/api/auth/kakao/callback` | 사용자 저장, 세션 쿠키(`sd_session`, HttpOnly, 30일) 심고 `/?login=ok·cancel·fail·unavailable` 로 이동 |
+| GET | `/api/auth/me` | `{ loggedIn, user: { nickname }, snowman: { id, ownerToken, nickname } }` — 로그인한 주인에게만 ownerToken 을 준다 |
+| POST | `/api/auth/link` | `{ snowmanId }` + `X-Owner-Token`. 로그인 전에 만든 눈사람을 계정에 연결. 다른 계정에 이미 연결됐으면 409 |
+| POST | `/api/auth/logout` | 세션 쿠키 삭제 |
+
+- 3번 생성 때 로그인 상태면 자동으로 연결된다
+- 환경 변수: `KAKAO_REST_API_KEY`, `SESSION_SECRET`(필수), `KAKAO_CLIENT_SECRET`, `KAKAO_REDIRECT_URI`(선택). 키가 없으면 로그인만 꺼진다
+- 카카오 개발자 콘솔: Redirect URI 에 `https://<배포 주소>/api/auth/kakao/callback` 등록, 동의 항목 `닉네임`
+- 테이블: `supabase/2026-12-19-04-users.sql` (`users`, `snowmen.user_id`)
+- 프론트: `client.ts` 의 `KAKAO_LOGIN_URL`, `restoreLogin()`, `linkSnowmanToKakao()`, `logout()`
+
 ## 성별 매칭
 
 ```ts

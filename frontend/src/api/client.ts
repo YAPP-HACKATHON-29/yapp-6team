@@ -157,3 +157,34 @@ export async function simulateDate(candidate: Candidate): Promise<DateResult> {
     return mockDate(candidate)
   }
 }
+
+// ---------- 카카오 로그인 (선택 기능. 로그인하지 않아도 위 기능은 모두 동작해요) ----------
+
+/** 로그인 버튼의 링크. 예: <a href={KAKAO_LOGIN_URL}>카카오로 이어하기</a>
+ *  끝나면 /?login=ok | cancel | fail | unavailable 로 돌아와요. */
+export const KAKAO_LOGIN_URL = `${BASE}/api/auth/kakao`
+
+export interface LoginState { loggedIn: boolean; nickname: string | null; hasSnowman: boolean }
+
+/** 앱을 열 때 불러요. 로그인한 계정에 눈사람이 있으면 이 기기에서도 이어서 쓸 수 있게 저장해요. */
+export async function restoreLogin(): Promise<LoginState> {
+  if (useMock) return { loggedIn: false, nickname: null, hasSnowman: false }
+  const me = await request<{ loggedIn: boolean; user: { nickname: string } | null; snowman: { id: string; ownerToken: string } | null }>('/api/auth/me')
+  if (me.snowman) {
+    localStorage.setItem(KEY_ID, me.snowman.id)
+    localStorage.setItem(KEY_TOKEN, me.snowman.ownerToken)
+    candidatesCache = null
+  }
+  return { loggedIn: me.loggedIn, nickname: me.user?.nickname ?? null, hasSnowman: Boolean(me.snowman) }
+}
+
+/** 로그인 전에 만든 눈사람을 방금 로그인한 계정에 연결해요. */
+export async function linkSnowmanToKakao(): Promise<void> {
+  if (useMock) return
+  await request<{ ok: true }>('/api/auth/link', { method: 'POST', auth: true, body: JSON.stringify({ snowmanId: session().id }) })
+}
+
+export async function logout(): Promise<void> {
+  if (useMock) return
+  await request<{ ok: true }>('/api/auth/logout', { method: 'POST' })
+}

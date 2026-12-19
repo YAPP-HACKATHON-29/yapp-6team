@@ -36,6 +36,7 @@ AI 프롬프트(`lib/ai/prompts.ts`), 기본 결과(`lib/ai/fallbacks.ts`), 화�
 - 스키마: `supabase/` 에 순번 붙인 SQL 파일로 추가하고, 이미 실행한 파일은 고치지 않는다. 구조가 있는 값은 `jsonb`.
 - LLM: OpenAI 호환 Chat Completions API를 `fetch` 로 직접 호출 (기본 Gemini). 라이브러리는 쓰지 않는다.
 - 환경 변수는 Vercel에만 넣고 코드에 값을 쓰지 않는다: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_ANON_KEY`, `LLM_API_KEY`(없으면 기본 결과), `LLM_BASE_URL`, `LLM_MODEL`, `LLM_FALLBACK_MODEL`
+  - 카카오 로그인(선택): `KAKAO_REST_API_KEY`, `SESSION_SECRET`, `KAKAO_CLIENT_SECRET`, `KAKAO_REDIRECT_URI`. 없으면 로그인만 꺼진다
 - 런타임 의존성 없음. **새 의존성은 먼저 물어볼 것.**
 
 ## 담당과 수정 범위
@@ -46,6 +47,7 @@ AI 프롬프트(`lib/ai/prompts.ts`), 기본 결과(`lib/ai/fallbacks.ts`), 화�
 | --- | --- | --- |
 | `lib/ai/` | LEEJaeHyeok97 | (내부) LLM 호출, 프롬프트, 기본 결과 |
 | `lib/snowman/`, `api/prompt.ts`, `api/snowmen/**` | LEEJaeHyeok97 | 2~6번 |
+| `lib/auth/`, `api/auth/**` | LEEJaeHyeok97 | 카카오 로그인 (선택 기능) |
 | `lib/date/`, `api/dates/**` | yeonu | 7~11번 |
 | `lib/common/`, `vercel.json`, `tsconfig.json`, `package.json`, `api/health.js` | yeonu | 에러 응답, 공통 유틸, 배포 |
 | `supabase/` | 각자 자기 테이블 파일만 | |

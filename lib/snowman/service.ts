@@ -46,7 +46,7 @@ export function toView(row: SnowmanRow, owner: boolean): SnowmanView {
 
 // ---------- 3번 생성 ----------
 
-export async function createSnowman(body: Record<string, unknown>): Promise<SnowmanView> {
+export async function createSnowman(body: Record<string, unknown>, userId: string | null = null): Promise<SnowmanView> {
   const gender = body.gender;
   const targetGender = body.targetGender;
   if (gender !== 'M' && gender !== 'F') throw new ApiError('BAD_REQUEST', '성별(gender)은 M 또는 F 로 보내 주세요');
@@ -76,7 +76,8 @@ export async function createSnowman(body: Record<string, unknown>): Promise<Snow
       persona,
     } as const;
     try {
-      const saved = await insertSnowman({ ...row });
+      // user_id 는 로그인했을 때만 보낸다 (users SQL 을 실행하기 전에도 생성이 깨지지 않게)
+      const saved = await insertSnowman(userId ? { ...row, user_id: userId } : { ...row });
       return { ...toView(saved, true), ownerToken: saved.owner_token };
     } catch (e) {
       if (!(e instanceof DuplicateError)) throw e;

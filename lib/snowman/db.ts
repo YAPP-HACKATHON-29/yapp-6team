@@ -15,6 +15,8 @@ export interface SnowmanRow {
   is_demo: boolean;
   persona: Persona;
   created_at: string;
+  /** 카카오 로그인 사용자 (선택). 2026-12-19-04-users.sql 실행 후 생긴다 */
+  user_id?: string | null;
 }
 
 export type NewSnowman = Omit<SnowmanRow, 'created_at'>;
@@ -33,7 +35,7 @@ function env(): { url: string; key: string } {
   return { url, key };
 }
 
-async function rest(path: string, init: RequestInit & { prefer?: string } = {}): Promise<Response> {
+export async function rest(path: string, init: RequestInit & { prefer?: string } = {}): Promise<Response> {
   const { url, key } = env();
   const headers: Record<string, string> = {
     apikey: key,
