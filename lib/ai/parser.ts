@@ -85,7 +85,11 @@ export function parseChat(n: Json, me: Persona, partner: Persona): CandidateChat
     lines.push({ speaker, text: t });
   }
 
-  const chem = intOr(n.chemistry, fallbackChemistry(visibleOnly(safe(me)), visibleOnly(safe(partner))));
+  // 최종 케미 = AI 70% + 규칙 30% (AI 점수가 없으면 규칙 점수만)
+  const rule = fallbackChemistry(visibleOnly(safe(me)), visibleOnly(safe(partner)));
+  const ai = aiScore(n);
+  const chem = ai < 0 ? rule : Math.round(ai * 0.7 + rule * 0.3);
+  console.info(`[ai] chat 케미: AI ${ai < 0 ? '없음' : ai} x0.7 + 규칙 ${rule} x0.3 = ${chem}`);
   let comment = text(n.comment, 30);
   if (comment === '') comment = fallbackChat(me, partner).comment;
   return { lines, chemistry: clamp(chem, 0, 100), comment };
@@ -134,7 +138,15 @@ export function parseDate(n: Json, a: Persona, b: Persona): DateResult {
   const crisis = parseCrisis(obj(n.crisis), parsed);
   const scenes = withSingleCrisis(parsed, filled, crisis);
 
-  const chem = intOr(n.chemistry, fallbackChemistry(visibleOnly(safe(a)), visibleOnly(safe(b))));
+  // 최종 케미 = AI 60% + 규칙 20% + 장면 기분 20% (장면 분위기와 점수가 어긋나지 않도록)
+  const rule = fallbackChemistry(visibleOnly(safe(a)), visibleOnly(safe(b)));
+  const moodSum = scenes.reduce((sum, s) => sum + s.mood, 0);
+  const moodScore = clamp(50 + moodSum * 5, 0, 100);
+  const ai = aiScore(n);
+  const chem = ai < 0
+    ? Math.round(rule * 0.6 + moodScore * 0.4)
+    : Math.round(ai * 0.6 + rule * 0.2 + moodScore * 0.2);
+  console.info(`[ai] date 케미: AI ${ai < 0 ? '없음' : ai} x0.6 + 규칙 ${rule} x0.2 + 기분 ${moodScore}(합 ${moodSum}) x0.2 = ${chem}`);
   return { chemistry: clamp(chem, 0, 100), scenes, crisis, summary: summary(obj(n.summary), scenes, crisis) };
 }
 
@@ -199,6 +211,19 @@ export function parseGreetings(n: Json, s: DateSummary): Greetings {
 }
 
 // ---------- 공통 ----------
+
+/** AI 가 매긴 세부 점수 합 (0~100). scores 가 없으면 chemistry 값, 둘 다 없으면 -1. */
+export function aiScore(n: Json): number {
+  const s = obj(n.scores);
+  const interest = intOr(s.interest, -1);
+  const value = intOr(s.value, -1);
+  const vibe = intOr(s.vibe, -1);
+  if (interest >= 0 && value >= 0 && vibe >= 0) {
+    return clamp(interest, 0, 40) + clamp(value, 0, 30) + clamp(vibe, 0, 30);
+  }
+  const chem = intOr(n.chemistry, -1);
+  return chem < 0 ? -1 : clamp(chem, 0, 100);
+}
 
 /** 문자열이면 다듬고 max 글자로 자른다. 숫자는 문자열로, 그 외는 빈 문자열. */
 export function text(v: unknown, max: number): string {
