@@ -234,7 +234,7 @@ async function mustFind(id: string): Promise<SnowmanRow> {
   return row;
 }
 
-async function mustOwn(id: string, token: string | null): Promise<SnowmanRow> {
+export async function mustOwn(id: string, token: string | null): Promise<SnowmanRow> {
   const row = await mustFind(id);
   if (!token || token !== row.owner_token) throw new ApiError('FORBIDDEN', '주인만 할 수 있어요');
   return row;

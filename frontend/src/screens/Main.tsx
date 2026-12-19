@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Avatar, Bottom, Heading, PointButton, Snowfall, SpeechBubble, Tag, TextButton, TopBar } from '../components/ui'
 import { CHARACTERS, hasSide, snowImg, snowSide, type SnowColor } from '../data/characters'
 import type { Assistant, Candidate, ChatMessage, DateResult } from '../data/types'
-import type { HeartResult } from '../api/client'
+import type { HeartItem, HeartResult, Hearts } from '../api/client'
 import '../styles/date.css'
 
 // M1 메인 · 비서들의 실시간 채팅
@@ -127,22 +127,40 @@ function CandPhoto({ color, chemistry }: { color: SnowColor; chemistry: number }
 }
 
 // 알림함: 종을 누르면 지금까지 온 알림이 모여 있어요
-export function Notices({ assistant, partner, onBack, onCandidates }: { assistant: Assistant; partner?: string; onBack: () => void; onCandidates: () => void }) {
+export function Notices({ assistant, partner, hearts, onBack, onCandidates, onAccept, onCopy }: { assistant: Assistant; partner?: string; hearts?: Hearts; onBack: () => void; onCandidates: () => void; onAccept?: (h: HeartItem) => void; onCopy?: (instagram: string) => void }) {
   const kw = CHARACTERS[assistant.color].keyword
-  const items = [
+  // 서로 통한 마음(받은 쪽·보낸 쪽 어느 쪽이든 한 번만) → 인스타그램 아이디, 받기만 한 마음 → 눌러서 수락
+  const matched = [...(hearts?.received ?? []), ...(hearts?.sent ?? [])].filter((h, i, all) => h.matched && all.findIndex((x) => x.snowmanId === h.snowmanId) === i)
+  const waiting = (hearts?.received ?? []).filter((h) => !h.matched)
+  const heartItems = [
+    ...matched.map((h) => ({
+      id: `m-${h.snowmanId}`, unread: true, time: ago(h.createdAt), color: h.color, who: `${h.nickname}의 주인`,
+      title: '마음이 통했어요! 🎄',
+      body: h.instagram ? `@${h.instagram} · 눌러서 아이디 복사` : '상대가 아직 인스타그램 아이디를 적지 않았어요',
+      onClick: h.instagram && onCopy ? () => onCopy(h.instagram!) : undefined,
+    })),
+    ...waiting.map((h) => ({
+      id: `w-${h.snowmanId}`, unread: true, time: ago(h.createdAt), color: h.color, who: `${h.nickname}의 주인`,
+      title: '나에게 마음을 보냈어요',
+      body: '눌러서 마음을 돌려주면 서로의 인스타그램 아이디를 알려 드려요.',
+      onClick: onAccept ? () => onAccept(h) : undefined,
+    })),
+  ]
+  const base = [
     { id: 'cands', unread: true, time: '방금', title: '애인 후보 세 명을 데리고 왔어요!', body: '대화가 잘 통한 분들만 골랐어요. 한 분을 골라 주세요.', onClick: onCandidates },
     { id: 'chat', unread: false, time: '10분 전', title: `${partner ?? '다른 비서'}랑 수다를 시작했어요`, body: '홈에서 실시간 대화를 엿볼 수 있어요.' },
     { id: 'born', unread: false, time: '오늘', title: `${kw} 눈사람이 태어났어요`, body: `저는 ${assistant.name}예요. 크리스마스까지 잘 부탁드려요!` },
   ]
+  const items: { id: string; unread: boolean; time: string; title: string; body: string; onClick?: () => void; color?: SnowColor; who?: string }[] = [...heartItems, ...base]
   return (
     <section className="screen">
       <TopBar title="알림" onBack={onBack} />
       <div className="notice-list">
         {items.map((n) => (
           <button key={n.id} className={`notice${n.unread ? ' notice--unread' : ''}`} onClick={n.onClick} disabled={!n.onClick}>
-            <Avatar color={assistant.color} size={44} />
+            <Avatar color={n.color ?? assistant.color} size={44} />
             <span className="stack grow" style={{ gap: 2 }}>
-              <span className="row row--between"><span className="t-caption c-gray500">{assistant.name}</span><span className="t-caption c-gray500">{n.time}</span></span>
+              <span className="row row--between"><span className="t-caption c-gray500">{n.who ?? assistant.name}</span><span className="t-caption c-gray500">{n.time}</span></span>
               <span className="t-body-strong">{n.title}</span>
               <span className="t-body c-gray500">{n.body}</span>
             </span>
@@ -151,6 +169,15 @@ export function Notices({ assistant, partner, onBack, onCandidates }: { assistan
       </div>
     </section>
   )
+}
+
+/** "방금", "5분 전", "2시간 전", "오늘" */
+function ago(iso: string): string {
+  const min = Math.floor((Date.now() - new Date(iso).getTime()) / 60000)
+  if (!Number.isFinite(min) || min < 1) return '방금'
+  if (min < 60) return `${min}분 전`
+  if (min < 24 * 60) return `${Math.floor(min / 60)}시간 전`
+  return '오늘'
 }
 
 // M2 애인 후보 세 명: 300 카드를 옆으로 넘기고, 다음 카드가 살짝 보여요

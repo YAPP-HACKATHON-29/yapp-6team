@@ -41,3 +41,4 @@
 - 16:15 [작업] POST /api/dates: 주인 토큰 확인, simulateDate(내 눈사람=a, 상대=b), dates 테이블에 jsonb 저장(실패해도 200). 가짜 DB로 정상·테이블 없음·토큰 틀림 403·상대 없음 404·자기 자신 400·candidateId만 6가지 확인. 프론트는 이미 이 경로를 불러 수정 없음 (api/dates/index.ts, lib/date/service.ts, supabase/2026-12-19-05-dates.sql, docs/api.md)
 - 16:22 [프롬프트] 배포에서 실제 데이트를 돌려 보니 아이스링크 장면에 "손을 잡고"·"제 손 꼭 잡으세요!"(신체 접촉), "우리 운명인가 봐요"(느끼한 멘트), 여성 주인에게 "집돌이"(성별 짐작)가 나옴. 공통 규칙에 신체 접촉·느끼한 멘트·성별 짐작 단어 금지와 대신 쓸 표현(같은 취향, 배려하는 말, 나눠 먹기)을 넣음 (lib/ai/prompts.ts)
   - 전: "손을 잡고 조심스럽게 아이스링크를 한 바퀴 돌았어요" / "집돌이인 우리 주인님"
+- 16:22 [작업] 인스타 교환: UI(아이디 입력, 마음 보내기 시트)는 있었지만 API가 없어 항상 "기다리는 중"이던 것을 연결. PUT instagram, POST/GET hearts(양쪽이 보내면 연결, 연결된 상대에게만 인스타 공개, 시연용 눈사람은 자동 수락), 알림함에 "마음을 보냈어요(눌러서 수락)"·"마음이 통했어요 @아이디(눌러서 복사)". 메모리 가짜 DB로 저장·형식 오류·남의 토큰·A→B·수락·양쪽 알림함·시연용·4번 비노출 확인 (lib/snowman/hearts.ts, api/snowmen/[id]/hearts.ts, api/snowmen/[id]/instagram.ts, supabase/2026-12-19-06-hearts.sql, frontend/src/*)

@@ -24,6 +24,9 @@
 | 4 | GET | `/api/snowmen/{id}` | 눈사람 조회 | | `api/snowmen/[id].ts` |
 | 5 | PATCH | `/api/snowmen/{id}` | 요약 고치기, 숨길 항목 지정 | O | `api/snowmen/[id].ts` |
 | 6 | POST | `/api/snowmen/{id}/candidates` | 후보 3명 데려오기 (AI) | O | `api/snowmen/[id]/candidates.ts` |
+| 6-1 | PUT | `/api/snowmen/{id}/instagram` | 인스타그램 아이디 저장 | O | `api/snowmen/[id]/instagram.ts` |
+| 6-2 | POST | `/api/snowmen/{id}/hearts` | 마음 보내기 `{ toSnowmanId }` → `{ matched, instagram? }` | O | `api/snowmen/[id]/hearts.ts` |
+| 6-3 | GET | `/api/snowmen/{id}/hearts` | 받은 마음·보낸 마음 (알림함) | O | `api/snowmen/[id]/hearts.ts` |
 | 7 | POST | `/api/dates` | 데이트 시뮬레이션 (AI) | O | `api/dates/index.ts` |
 | 8 | GET | `/api/dates/{id}` | 데이트 결과와 상태 | | `api/dates/[id].ts` |
 | 9 | POST | `/api/dates/{id}/decision` | 만나 볼래요 / 괜찮아요 | O | `api/dates/[id]/decision.ts` |
@@ -137,6 +140,14 @@
   3. 점수 상위 3명과 실제 대화 (`chat` 3번 동시)
 - `search`: 탐색 과정. `scanned` 둘러본 수(최근 100명까지), `matched` 조건이 맞는 수, `shortlist` 평가한 후보(점수 높은 순, `picked` 가 대화한 3명). 화면 연출용이며 상대 id 는 넣지 않는다
 - 자동으로 다음 단계로 넘어가지 않는다 (주인이 고른다)
+
+## 인스타그램과 마음 보내기 (6-1~6-3)
+
+- 인스타그램 아이디는 `snowmen.instagram` 에 저장하고, **서로 마음을 보낸(matched) 상대에게만** 준다. 4번 조회·6번 후보 응답에는 넣지 않는다
+- 마음은 `hearts(from_id, to_id)`. 양쪽이 모두 보내면 연결. 받은 마음을 "수락"하는 것은 상대에게 마음을 돌려보내는 것과 같다
+- 시연용 눈사람은 주인이 없어서 마음을 받으면 바로 돌려준다 (인스타그램은 `snowman.demo.xmas`, 팀 계정으로 바꿔 쓸 것)
+- 6-3 응답: `{ "received": [HeartView], "sent": [HeartView] }`, `HeartView = { snowmanId, nickname, color, matched, instagram?, createdAt }`
+- 테이블: `supabase/2026-12-19-06-hearts.sql`
 
 ## DateResult (7번에서 사용, date 쪽이 저장)
 

@@ -17,6 +17,8 @@ export interface SnowmanRow {
   created_at: string;
   /** 카카오 로그인 사용자 (선택). 2026-12-19-04-users.sql 실행 후 생긴다 */
   user_id?: string | null;
+  /** 인스타그램 아이디 (선택). 서로 마음을 보냈을 때만 상대에게 보인다. 2026-12-19-06-hearts.sql 실행 후 생긴다 */
+  instagram?: string | null;
 }
 
 export type NewSnowman = Omit<SnowmanRow, 'created_at'>;

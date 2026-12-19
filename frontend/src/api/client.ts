@@ -245,10 +245,10 @@ export async function logout(): Promise<void> {
 }
 
 // ---------- 인스타그램 아이디와 서로 마음 보내기 ----------
-// TODO(백엔드): 아래 두 API가 생기면 연결돼요. 지금은 없어서 아이디는 이 기기에만 저장하고,
-// 마음 보내기는 실패하면 "상대 답을 기다리는 중"으로 보여 줘요.
-//   PUT  /api/snowmen/{id}/instagram  { instagram }               (auth)
-//   POST /api/hearts                  { toSnowmanId }  → { matched: boolean, instagram?: string }  (auth)
+//   PUT  /api/snowmen/{id}/instagram  { instagram }                                        (auth)
+//   POST /api/snowmen/{id}/hearts     { toSnowmanId }  → { matched, instagram? }           (auth)
+//   GET  /api/snowmen/{id}/hearts     → { received: HeartItem[], sent: HeartItem[] }      (auth)
+// 인스타그램 아이디는 서로 마음을 보냈을 때만 와요. 실패하면 "상대 답을 기다리는 중"으로 보여 줘요.
 
 const KEY_INSTAGRAM = 'snowman.instagram'
 
@@ -268,5 +268,22 @@ export async function sendHeart(c: Candidate): Promise<HeartResult> {
     await new Promise((r) => setTimeout(r, 900))
     return { matched: true, instagram: `${c.assistantName === '토토' ? 'toto' : c.assistantName === '모모' ? 'momo' : 'byeol'}_owner.xmas` }
   }
-  try { return await request<HeartResult>('/api/hearts', { method: 'POST', auth: true, body: JSON.stringify({ toSnowmanId: c.id }) }) } catch { return { matched: false } }
+  return sendHeartTo(c.id)
 }
+
+async function sendHeartTo(toSnowmanId: string): Promise<HeartResult> {
+  try { return await request<HeartResult>(`/api/snowmen/${session().id}/hearts`, { method: 'POST', auth: true, body: JSON.stringify({ toSnowmanId }) }) } catch { return { matched: false } }
+}
+
+/** 알림함의 마음 하나: 받은 마음(수락 전), 서로 통한 마음(인스타그램 아이디 있음) */
+export interface HeartItem { snowmanId: string; nickname: string; color: SnowColor; matched: boolean; instagram?: string; createdAt: string }
+export interface Hearts { received: HeartItem[]; sent: HeartItem[] }
+
+/** 알림함용 받은 마음·보낸 마음. 실패하면 빈 목록 (알림함의 기본 알림은 그대로 보여요). */
+export async function getHearts(): Promise<Hearts> {
+  if (useMock) return { received: [], sent: [] }
+  try { return await request<Hearts>(`/api/snowmen/${session().id}/hearts`, { auth: true }) } catch { return { received: [], sent: [] } }
+}
+
+/** 받은 마음 수락 = 상대에게 마음 돌려주기. 서로 통하면 상대 인스타그램 아이디가 와요. */
+export const acceptHeart = (h: HeartItem): Promise<HeartResult> => sendHeartTo(h.snowmanId)

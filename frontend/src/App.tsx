@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { KAKAO_LOGIN_URL, createAssistant, getCandidates, getLiveChat, getMetAssistants, getMyAssistant, restoreLogin, saveTraits, myInstagram, saveInstagram, sendHeart, simulateDate, useMock, type MetAssistant } from './api/client'
+import { KAKAO_LOGIN_URL, acceptHeart, createAssistant, getHearts, type Hearts, getCandidates, getLiveChat, getMetAssistants, getMyAssistant, restoreLogin, saveTraits, myInstagram, saveInstagram, sendHeart, simulateDate, useMock, type MetAssistant } from './api/client'
 import type { Assistant, Candidate, ChatMessage, DateResult } from './data/types'
 import { HowItWorks, Instagram, Intro, Paste, ProfileReview, PromptCopy, SnowmanBorn } from './screens/Onboarding'
 import { Candidates, DateResultScreen, DateWatch, Home, Notices } from './screens/Main'
@@ -15,6 +15,7 @@ export default function App() {
   const [result, setResult] = useState<DateResult | null>(null)
   const [loading, setLoading] = useState(false)
   const [toastMsg, setToastMsg] = useState<string | null>(null)
+  const [hearts, setHearts] = useState<Hearts>({ received: [], sent: [] })
 
   const toast = (m: string) => { setToastMsg(m); setTimeout(() => setToastMsg(null), 1800) }
   const go = (s: Step) => { setStep(s); window.scrollTo(0, 0) }
@@ -45,6 +46,7 @@ export default function App() {
   }
 
   useEffect(() => {
+    if (step === 'home' || step === 'notices') getHearts().then(setHearts)
     if (step === 'home') {
       getLiveChat().then(setChat).catch(() => toast('대화를 불러오지 못했어요'))
       getMetAssistants().then(setMet).catch(() => setMet([]))
@@ -73,7 +75,9 @@ export default function App() {
       {step === 'born' && assistant && <SnowmanBorn assistant={assistant} onNext={() => go('how')} />}
       {step === 'how' && assistant && <HowItWorks assistant={assistant} onBack={() => go('born')} onNext={() => go('home')} />}
       {step === 'home' && assistant && <Home assistant={assistant} chat={chat} met={met} onCandidates={() => go('candidates')} onNotices={() => go('notices')} />}
-      {step === 'notices' && assistant && <Notices assistant={assistant} partner={met[0]?.name} onBack={() => go('home')} onCandidates={() => go('candidates')} />}
+      {step === 'notices' && assistant && <Notices assistant={assistant} partner={met[0]?.name} hearts={hearts} onBack={() => go('home')} onCandidates={() => go('candidates')}
+        onAccept={async (h) => { const r = await acceptHeart(h); toast(r.matched ? (r.instagram ? `마음이 통했어요! @${r.instagram}` : '마음이 통했어요!') : '마음을 보내지 못했어요. 다시 눌러 주세요'); setHearts(await getHearts()) }}
+        onCopy={(id) => { navigator.clipboard?.writeText(id).catch(() => {}); toast(`@${id} 복사했어요`) }} />}
       {step === 'candidates' && assistant && (
         <Candidates assistant={assistant} candidates={candidates} onBack={() => go('home')} onPick={onPick} loading={loading} />
       )}
