@@ -5,14 +5,29 @@
 import {
   emptyPersona, visibleOnly,
   type CandidateChat, type ChatLine, type DateResult, type DateSummary,
-  type Greetings, type Persona, type Scene, type SceneName,
+  type Greetings, type Persona, type Scene, type SceneName, type SnowColor,
 } from './types.js';
 
 export const SCENE_ORDER: readonly SceneName[] = ['tree', 'cafe', 'market', 'dinner', 'walk'];
 
 // ---------- 3번 ----------
 
-export function fallbackPersona(piiWarnings: string[]): Persona {
+/** AI 없이 자기소개 단어로 눈사람 색을 고른다 (프론트 mock 의 규칙과 같음). */
+export function guessColor(text: string): { color: SnowColor; reason: string } {
+  const has = (...w: string[]) => w.some((x) => text.includes(x));
+  if (has('덕질', '엉뚱', '드립', '유머', '방탈출')) return { color: 'purple', reason: '유머 코드가 확실하고 취향이 독특한 편이에요.' };
+  const out = has('친구', '사람 만나', '여행', '파티', '활발', '모임');
+  const straight = has('직설', '솔직', '빠르게', '즉흥', '돌려 말');
+  const careful = has('배려', '공감', '조용', '깊은', '천천히', '낯');
+  if (out && straight) return { color: 'blue', reason: '결정이 빠르고 돌려 말하지 않는 편이에요.' };
+  if (out) return { color: 'yellow', reason: '새로운 걸 좋아하고 사람을 만나며 힘을 얻는 편이에요.' };
+  if (careful) return { color: 'pink', reason: '깊은 대화를 좋아하고 상대를 먼저 배려하는 편이에요.' };
+  if (has('약속', '계획', '루틴', '안정')) return { color: 'green', reason: '약속을 잘 지키고 안정적인 관계를 원하는 편이에요.' };
+  return { color: 'red', reason: '이것저것 두루 잘 맞는 다정한 편이에요.' };
+}
+
+export function fallbackPersona(piiWarnings: string[], profileText = ''): Persona {
+  const { color, reason } = guessColor(profileText);
   return {
     oneLiner: '크리스마스를 기다리는 눈사람',
     interests: ['겨울', '맛집', '산책'],
@@ -23,6 +38,8 @@ export function fallbackPersona(piiWarnings: string[]): Persona {
     loveValue: '서로를 배려하는 것',
     notMatch: '약속을 자주 어기는 사람',
     christmasWish: '따뜻한 데서 케이크 먹기',
+    color,
+    reason,
     hidden: [],
     piiWarnings: [...piiWarnings],
   };
@@ -69,11 +86,22 @@ export function fallbackDate(a: Persona | null | undefined, b: Persona | null | 
 /** 빠진 장면을 채울 기본 장면. */
 export function fallbackScene(name: SceneName): Scene {
   switch (name) {
-    case 'tree': return { scene: 'tree', mood: 1, event: '설렘', speaker: 'b', line: '어? 목도리 색 같네요' };
-    case 'cafe': return { scene: 'cafe', mood: -1, event: '위기', speaker: 'a', line: '민트초코는 치약 맛인데...' };
-    case 'market': return { scene: 'market', mood: 2, event: '설렘', speaker: 'b', line: '이 오너먼트 당신 닮았어요' };
-    case 'dinner': return { scene: 'dinner', mood: 0, event: null, speaker: 'a', line: '더치페이 할까요?' };
-    default: return { scene: 'walk', mood: 2, event: '설렘', speaker: 'b', line: '다음엔 주인들이 와도 될 것 같아요' };
+    case 'tree': return { scene: 'tree', mood: 1, event: '설렘', speaker: 'b', line: '어? 목도리 색 같네요', desc: '트리 앞에서 같은 색 목도리를 발견했어요' };
+    case 'cafe': return { scene: 'cafe', mood: -1, event: '위기', speaker: 'a', line: '민트초코는 치약 맛인데...', desc: '카페에서 민트초코 논쟁이 붙었어요' };
+    case 'market': return { scene: 'market', mood: 2, event: '설렘', speaker: 'b', line: '이 오너먼트 당신 닮았어요', desc: '마켓에서 서로 오너먼트를 골라 줬어요' };
+    case 'dinner': return { scene: 'dinner', mood: 0, event: null, speaker: 'a', line: '더치페이 할까요?', desc: '따뜻한 저녁을 먹으며 수다를 떨었어요' };
+    default: return { scene: 'walk', mood: 2, event: '설렘', speaker: 'b', line: '다음엔 주인들이 와도 될 것 같아요', desc: '눈 내리는 길을 나란히 걸었어요' };
+  }
+}
+
+/** AI 가 desc 를 빠뜨렸을 때 쓰는, 대사와 어긋나지 않는 일반 문장. */
+export function genericDesc(name: SceneName): string {
+  switch (name) {
+    case 'tree': return '크리스마스트리 앞에서 처음 만났어요';
+    case 'cafe': return '카페에서 따뜻한 음료를 골랐어요';
+    case 'market': return '크리스마스 마켓을 함께 구경했어요';
+    case 'dinner': return '저녁을 먹으며 이야기를 나눴어요';
+    default: return '눈 내리는 길을 함께 걸었어요';
   }
 }
 

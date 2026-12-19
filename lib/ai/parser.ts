@@ -4,10 +4,10 @@
  */
 import {
   SCENE_ORDER, chemistry as fallbackChemistry, fallbackChat, fallbackChatLine,
-  fallbackGreetings, fallbackScene, fallbackSummary, safe,
+  fallbackGreetings, fallbackScene, fallbackSummary, genericDesc, guessColor, safe,
 } from './fallbacks.js';
 import {
-  visibleOnly,
+  SNOW_COLORS, visibleOnly,
   type CandidateChat, type ChatLine, type DateResult, type DateSummary,
   type Greetings, type Persona, type Scene, type SceneEvent, type SceneName,
 } from './types.js';
@@ -21,7 +21,7 @@ type Json = Record<string, unknown>;
 
 // ---------- 3번 ----------
 
-export function parsePersona(n: Json, piiWarnings: string[]): Persona {
+export function parsePersona(n: Json, piiWarnings: string[], profileText = ''): Persona {
   const oneLiner = text(n.oneLiner, 40);
   const interests = list(n.interests, 5, 20);
   if (oneLiner === '' || interests.length === 0) {
@@ -37,9 +37,19 @@ export function parsePersona(n: Json, piiWarnings: string[]): Persona {
     loveValue: text(n.loveValue, 60),
     notMatch: text(n.notMatch, 60),
     christmasWish: text(n.christmasWish, 60),
+    ...colorAndReason(n, profileText),
     hidden: [],
     piiWarnings: [...piiWarnings],
   };
+}
+
+/** 색이 6색 밖이면 자기소개 단어로 다시 고르고, 이유가 비면 그 색의 기본 이유를 쓴다. */
+function colorAndReason(n: Json, profileText: string): Pick<Persona, 'color' | 'reason'> {
+  const raw = typeof n.color === 'string' ? n.color.trim().toLowerCase() : '';
+  const guess = guessColor(profileText);
+  if (!(SNOW_COLORS as readonly string[]).includes(raw)) return guess;
+  const reason = text(n.reason, 40);
+  return { color: raw as Persona['color'], reason: reason !== '' ? reason : guess.color === raw ? guess.reason : '주인님과 쏙 닮은 성격이에요.' };
 }
 
 // ---------- 6번 ----------
@@ -100,6 +110,7 @@ export function parseDate(n: Json, a: Persona, b: Persona): DateResult {
       event: event(s.event),
       speaker: speaker as 'a' | 'b',
       line,
+      desc: text(s.desc, 30) || genericDesc(name),
     });
   });
   if (valid === 0) throw new InvalidResponseError('쓸 수 있는 장면이 없음');

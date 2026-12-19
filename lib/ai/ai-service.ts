@@ -38,8 +38,8 @@ export class LlmAiService implements AiService {
     const masked = maskPii(profileText);
     return this.run('createPersona', P.PERSONA_SYSTEM,
       () => P.personaUser(masked.text),
-      (json) => parsePersona(json, masked.warnings),
-      () => fallbackPersona(masked.warnings));
+      (json) => parsePersona(json, masked.warnings, masked.text),
+      () => fallbackPersona(masked.warnings, masked.text));
   }
 
   chat(me: Persona, partner: Persona): Promise<CandidateChat> {

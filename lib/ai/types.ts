@@ -13,8 +13,20 @@ export interface Persona {
   loveValue: string;
   notMatch: string;
   christmasWish: string;
+  /** 눈사람 색. 프론트 CHARACTERS 와 같은 6색 */
+  color: SnowColor;
+  /** "산타가 본 주인님": 색을 고른 이유 한 문장 */
+  reason: string;
   hidden: string[];
   piiWarnings: string[];
+}
+
+export type SnowColor = 'blue' | 'yellow' | 'pink' | 'green' | 'red' | 'purple';
+export const SNOW_COLORS: readonly SnowColor[] = ['blue', 'yellow', 'pink', 'green', 'red', 'purple'];
+
+export function toColor(v: unknown): SnowColor {
+  const c = typeof v === 'string' ? v.trim().toLowerCase() : '';
+  return (SNOW_COLORS as readonly string[]).includes(c) ? (c as SnowColor) : 'red';
 }
 
 /** 후보와의 대화 한 줄. speaker 는 "me" 또는 "partner". */
@@ -33,13 +45,14 @@ export interface CandidateChat {
 export type SceneName = 'tree' | 'cafe' | 'market' | 'dinner' | 'walk';
 export type SceneEvent = '설렘' | '위기' | null;
 
-/** 데이트 장면 하나. mood: -2~2, line: 40자 이내 */
+/** 데이트 장면 하나. mood: -2~2, line: 40자 이내, desc: 장면에서 일어난 일 30자 이내 */
 export interface Scene {
   scene: SceneName;
   mood: number;
   event: SceneEvent;
   speaker: 'a' | 'b';
   line: string;
+  desc: string;
 }
 
 /** 데이트 요약: 설렘 포인트, 위기 포인트, 실제 데이트 팁. */
@@ -94,6 +107,8 @@ export function toPersona(value: unknown): Persona {
     loveValue: str(v.loveValue),
     notMatch: str(v.notMatch),
     christmasWish: str(v.christmasWish),
+    color: toColor(v.color),
+    reason: str(v.reason),
     hidden: list(v.hidden),
     piiWarnings: list(v.piiWarnings),
   };
