@@ -3,6 +3,7 @@ import { Avatar, Bottom, Heading, PointButton, Snowfall, SpeechBubble, Tag, Text
 import { CHARACTERS, hasSide, snowImg, snowSide, type SnowColor } from '../data/characters'
 import type { Assistant, Candidate, ChatMessage, DateResult } from '../data/types'
 import type { HeartItem, HeartResult, Hearts } from '../api/client'
+import { gwawa, iga, ieyo, irang } from '../data/josa'
 import '../styles/date.css'
 
 // M1 메인 · 비서들의 실시간 채팅
@@ -41,7 +42,7 @@ export function Home({ assistant, chat, met = [], alerts = 0, onCandidates, onNo
         </div>
         <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: 8, padding: '20px 20px 0' }}>
           <p className="t-caption c-white" style={{ opacity: 0.8 }}>{today}</p>
-          <h2 className="t-display c-white" style={{ position: 'relative', zIndex: 1 }}>{assistant.name}가 지금<br />{partner.name}랑 수다 떠는 중</h2>
+          <h2 className="t-display c-white" style={{ position: 'relative', zIndex: 1 }}>{iga(assistant.name)} 지금<br />{irang(partner.name)} 수다 떠는 중</h2>
           <p className="t-body c-white" style={{ opacity: 0.85, position: 'relative', zIndex: 1 }}>오늘 4번째 대화예요.<br />잘 맞으면 바로 알려 드릴게요.</p>
           <div className="crop" aria-hidden style={{ position: 'absolute', left: 'calc(100% - 132px)', top: 44, width: 147, height: 175 }}>
             <img src={snowImg(assistant.color)} alt="" style={{ width: '167.89%', height: '141.11%', left: '-33.95%', top: 0 }} />
@@ -76,7 +77,7 @@ export function Home({ assistant, chat, met = [], alerts = 0, onCandidates, onNo
                 </div>
               )
             })}
-            {shown < chat.length && <span className="t-caption c-gray500">{partner.name}가 입력 중 …</span>}
+            {shown < chat.length && <span className="t-caption c-gray500">{iga(partner.name)} 입력 중 …</span>}
             <div ref={endRef} />
           </div>
         </div>
@@ -150,8 +151,8 @@ export function Notices({ assistant, partner, hearts, fresh = [], onBack, onCand
   ]
   const base = [
     { id: 'cands', unread: true, time: '방금', title: '애인 후보 세 명을 데리고 왔어요!', body: '대화가 잘 통한 분들만 골랐어요. 한 분을 골라 주세요.', onClick: onCandidates },
-    { id: 'chat', unread: false, time: '10분 전', title: `${partner ?? '다른 비서'}랑 수다를 시작했어요`, body: '홈에서 실시간 대화를 엿볼 수 있어요.' },
-    { id: 'born', unread: false, time: '오늘', title: `${kw} 눈사람이 태어났어요`, body: `저는 ${assistant.name}예요. 크리스마스까지 잘 부탁드려요!` },
+    { id: 'chat', unread: false, time: '10분 전', title: `${irang(partner ?? '다른 비서')} 수다를 시작했어요`, body: '홈에서 실시간 대화를 엿볼 수 있어요.' },
+    { id: 'born', unread: false, time: '오늘', title: `${kw} 눈사람이 태어났어요`, body: `저는 ${ieyo(assistant.name)}. 크리스마스까지 잘 부탁드려요!` },
   ]
   const items: { id: string; unread: boolean; time: string; title: string; body: string; onClick?: () => void; color?: SnowColor; who?: string }[] = [...heartItems, ...base]
   return (
@@ -268,7 +269,7 @@ export function Candidates({ assistant, candidates, onBack, onPick, loading }: {
       <div className="dots" style={{ paddingTop: 16 }}>
         {candidates.map((c, i) => <button key={c.id} aria-label={`${i + 1}번째 후보`} onClick={() => goTo(i)} className={`dots__dot${i === sel ? ' dots__dot--on' : ''}`} />)}
       </div>
-      <Bottom point={loading && cur ? `${cur.assistantName}와 데이트 다녀오는 중…` : cur ? `${cur.assistantName}의 주인과 데이트하기` : '한 분을 골라 주세요'} onPoint={() => cur && onPick(cur)} disabled={!cur || loading} />
+      <Bottom point={loading && cur ? `${gwawa(cur.assistantName)} 데이트 다녀오는 중…` : cur ? `${cur.assistantName}의 주인과 데이트하기` : '한 분을 골라 주세요'} onPoint={() => cur && onPick(cur)} disabled={!cur || loading} />
     </section>
   )
 }
