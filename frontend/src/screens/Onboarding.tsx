@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Bottom, Heading, HeroDisc, HeroGlow, HeroHeading, SmallButton, Snowfall, SpeechBubble, Tag, TopBar } from '../components/ui'
+import { Bottom, Heading, HeroGlow, HeroHeading, SmallButton, Snowfall, SpeechBubble, TopBar } from '../components/ui'
 import { CHARACTERS, PROMPT, greeting, snowImg } from '../data/characters'
 import type { Assistant, Trait } from '../data/types'
 
@@ -114,30 +114,35 @@ export function ProfileReview({ assistant, onBack, onNext }: { assistant: Assist
   )
 }
 
-// O4-1 내 눈사람 탄생
+// O4-1 내 눈사람 탄생: 밤 마을 배경 위에 눈사람이 가슴께까지 보여요
 export function SnowmanBorn({ assistant, onNext }: { assistant: Assistant; onNext: () => void }) {
   const kw = `${CHARACTERS[assistant.color].keyword} 눈사람`
   const [before, after] = greeting(assistant.color).split(kw)
   return (
     <section className="screen">
-      <HeroDisc />
-      <TopBar />
-      <div className="body body--grow">
-        <HeroHeading eyebrow="AI 산타가 주인님 닮은 비서를 만들었어요" title={`${kw}이\n태어났어요!`} />
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 'var(--layout-label)' }}>
-          <img src={snowImg(assistant.color)} alt={kw} width={200} height={220}
-            style={{ width: 200, height: 220, objectFit: 'contain', background: 'var(--white)', border: '1px solid var(--gray-200)', borderRadius: 'var(--radius-lg)' }} />
-          <Tag>{kw}</Tag>
+      <div className="hero-bg" aria-hidden>
+        <img className="hero-bg__town" src="/hero/born-night-bg.png" alt="" style={{ opacity: 1 }} />
+      </div>
+      <div className="body body--grow body--hero" style={{ gap: 0 }}>
+        <div className="heading" style={{ color: 'var(--gray-100)' }}>
+          <p className="t-label">AI 산타가 주인님 닮은 비서를 만들었어요</p>
+          <h2 className="t-display" style={{ whiteSpace: 'pre-line' }}>{`${kw}이\n태어났어요!`}</h2>
         </div>
-        <p className="t-body-strong center">
-          {before.trim()}<br /><span className="c-red">{kw}</span>{after}
-        </p>
-        <div className="card" style={{ gap: 'var(--layout-text)' }}>
-          <span className="t-label c-red">산타가 본 주인님</span>
-          <span className="t-body c-gray700">{assistant.reason}</span>
+        <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', marginTop: 58 }}>
+          <p className="t-body-strong center">
+            {before.trim()}<br /><span className="c-red">{kw}</span>{after}
+          </p>
+          <div style={{ width: 319, height: 226, overflow: 'hidden', flex: 'none' }}>
+            <img src={snowImg(assistant.color)} alt={kw} width={319} height={319} style={{ width: 319, height: 319, maxWidth: 'none', objectFit: 'contain' }} />
+          </div>
+          <span className="tag t-caption" style={{ position: 'absolute', left: 242, top: 214 }}>{kw}</span>
+          <div className="card" style={{ gap: 'var(--layout-text)', width: '100%' }}>
+            <span className="t-label c-red">산타가 본 주인님</span>
+            <span className="t-body c-gray700">{assistant.reason}</span>
+          </div>
         </div>
       </div>
-      <Bottom point="다음" onPoint={onNext} />
+      <Bottom point="좋아, 날 도와줘" onPoint={onNext} />
     </section>
   )
 }
@@ -156,13 +161,16 @@ export function HowItWorks({ assistant, onBack, onNext }: { assistant: Assistant
       <div className="body body--grow">
         <SpeechBubble color={assistant.color}>좋아요! 이제부터 제가 이렇게 움직일게요.</SpeechBubble>
         <Heading title="크리스마스까지 이렇게 진행돼요" sub="내 정보는 상대 비서에게 그대로 넘기지 않아요." />
-        <div className="card" style={{ gap: 'var(--layout-group)' }}>
+        <div className="card" style={{ border: 0, boxShadow: 'var(--shadow-card)', padding: 20, gap: 0, minHeight: 412 }}>
           {steps.map(([k, v], i) => (
-            <div key={k} style={{ display: 'flex', alignItems: 'flex-start' }}>
-              <span className={`num t-label${i === 0 ? ' num--on' : ''}`}>{i + 1}</span>
-              <div className="stack grow">
-                <span className="t-body-strong">{k}</span>
-                <span className="t-caption c-gray500">{v}</span>
+            <div key={k} style={{ display: 'flex', gap: 16, alignItems: 'flex-start' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flex: 'none' }}>
+                <span className={`num${i === 0 ? ' num--on' : ''}`} style={{ width: 40, height: 40, fontSize: 15, fontWeight: 700 }}>{i + 1}</span>
+                {i < steps.length - 1 && <span style={{ height: 40, margin: '8px 0', borderLeft: '1.5px dashed var(--red-200)' }} />}
+              </div>
+              <div className="grow" style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                <span style={{ fontSize: 15, lineHeight: 1.4, fontWeight: 600 }}>{k}</span>
+                <span className="c-gray500" style={{ fontSize: 13, lineHeight: 1.45 }}>{v}</span>
               </div>
             </div>
           ))}
