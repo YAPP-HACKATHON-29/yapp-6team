@@ -198,10 +198,11 @@ export function DateResultScreen({ assistant, result, onBack, onRetry, onSend }:
 
 // 데이트 엿보기: 장면 5개를 3.5초씩 넘기며 두 눈사람이 다가가거나(설렘) 멀어져요(위기)
 const SCENE_MS = 3500
-// 장소별 배경: public/date/{키}.webp (저녁은 붕어빵 노점), 없으면 마을 그림
+// 장소별 배경: public/date/{키}.webp (저녁은 붕어빵 노점). 회전목마·다리 야경·아이스링크는 서버에 장면이 생기면 쓰여요
 const SCENE_BG: Record<string, string> = {
   '트리 앞에서 만남': 'tree', '카페': 'cafe', '크리스마스 마켓': 'market', '저녁': 'dinner', '눈길 산책': 'walk',
   tree: 'tree', cafe: 'cafe', market: 'market', dinner: 'dinner', walk: 'walk',
+  carousel: 'carousel', bridge: 'bridge', rink: 'rink', 회전목마: 'carousel', '다리 야경': 'bridge', 전망대: 'bridge', 아이스링크: 'rink', 스케이트장: 'rink',
   만남: 'tree', '마켓 구경': 'market', '줄 서기': 'cafe', 붕어빵: 'dinner', 헤어짐: 'tree',
 }
 const sceneBg = (scene: string) => `url(/date/${SCENE_BG[scene] ?? 'none'}.webp), url(/hero/town-bg.png)`
