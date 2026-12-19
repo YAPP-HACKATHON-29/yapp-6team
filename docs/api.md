@@ -175,7 +175,13 @@
   근거나 대처가 비면 재요청하고, 두 번 실패하면 기본 결과(민트초코 위기)
 - 장면마다 `desc`: 그 장면에서 일어난 일 한 문장 (30자 이내). 예: `"같은 오너먼트를 동시에 집었어요"`. 빠지면 장면별 일반 문장으로 채움
 
-7번 요청·응답 모양은 date 담당(yeonu)이 정한다. 프론트는 지금 `POST /api/dates { candidateId }` 를 부르고 있으니 맞춰야 한다.
+### 7번 요청·응답
+
+- 요청: `POST /api/dates`, 헤더 `X-Owner-Token`, 본문 `{ "snowmanId": "내 눈사람", "partnerId": "상대 눈사람" }` (`candidateId` 도 받음)
+- 응답: `{ "dateId": "dt_xxxxxxxx" 또는 null, "snowmanId", "partnerId", ...DateResult }`. `a` 는 신청한 내 눈사람, `b` 는 상대
+- 저장: `dates` 테이블(`supabase/2026-12-19-05-dates.sql`). 저장이 실패해도 결과는 돌려주고 `dateId` 가 null
+- 에러: 토큰 틀림 403, 눈사람 없음 404, 자기 자신·필드 없음 400
+- 8~11번(결과 조회, 결정, 메시지)은 아직 없음
 
 ## Greetings
 
