@@ -411,12 +411,15 @@ export function DateWatch({ assistant, result, onDone }: { assistant: Assistant;
             </div>
           )}
           {s.mood === 'crisis' && (
-            <svg key={`z${i}`} className="date-bolt" width="34" height="44" viewBox="0 0 34 44" aria-hidden><path d="M20 2 4 25h11l-3 17 18-25H19l1-15Z" fill="#FFD84D" stroke="#1E1E24" strokeWidth="2" strokeLinejoin="round" /></svg>
+            <svg key={`z${i}`} className="date-break" width="48" height="44" viewBox="0 0 44 40" aria-hidden>
+              <path className="date-break__l" d="M22 8C18 2 4 2 4 14c0 10 10 17 18 24l-3-10 5-7-5-7 3-6Z" />
+              <path className="date-break__r" d="M22 8c4-6 18-6 18 6 0 10-10 17-18 24l-3-10 5-7-5-7 3-6Z" />
+            </svg>
           )}
           {s.mood !== 'calm' && <span key={`t${i}`} className={`date-mood date-mood--${s.mood} t-label`}>{s.mood === 'heart' ? '설렘!' : '파토 위기!'}</span>}
         </div>
         <div className="date-steps">
-          {result.scenes.map((x, j) => <span key={j} className={`date-step t-caption${j <= i ? ' is-done' : ''}`}>{x.scene}</span>)}
+          {result.scenes.map((x, j) => <button key={j} onClick={() => setI(j)} aria-current={j === i ? 'step' : undefined} className={`date-step t-caption${j < i ? ' is-done' : ''}${j === i ? ' is-now' : ''}`}>{x.scene}</button>)}
         </div>
       </div>
       <Bottom point={last ? '데이트 결과 보기' : '건너뛰고 결과 보기'} onPoint={onDone} />

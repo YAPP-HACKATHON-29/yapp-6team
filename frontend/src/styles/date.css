@@ -45,21 +45,28 @@
 
 .date-mood { position: absolute; left: 50%; bottom: 228px; translate: -50% 0; padding: 4px 10px; border-radius: var(--radius-pill); white-space: nowrap; animation: date-boing .5s cubic-bezier(.34, 1.56, .64, 1) .9s both; }
 .date-mood--heart { background: var(--white); color: var(--red-500); }
-.date-mood--crisis { background: var(--gray-900); color: #FFD84D; }
+.date-mood--crisis { background: var(--white); color: var(--gray-700); }
 
 .date-heart { position: absolute; bottom: 120px; width: 18px; height: 18px; opacity: 0; animation: date-rise 2.6s ease-out both; }
 @keyframes date-rise { 0% { opacity: 0; transform: translateY(0) scale(.6); } 20% { opacity: .95; } 100% { opacity: 0; transform: translateY(-120px) scale(1); } }
-.date-bolt { position: absolute; left: 50%; bottom: 140px; translate: -50% 0; animation: date-flash 1.4s ease-out .2s both; }
-@keyframes date-flash { 0% { opacity: 0; transform: scale(.7); } 20% { opacity: 1; transform: scale(1); } 70% { opacity: 1; } 100% { opacity: .0; } }
+/* 위기: 번개 대신 하트가 살짝 금 가며 벌어졌다가 사라져요 */
+.date-break { position: absolute; left: 50%; bottom: 140px; translate: -50% 0; overflow: visible; animation: date-break-in 1.8s ease-out .2s both; }
+.date-break path { fill: #FFC2C8; stroke: var(--white); stroke-width: 1.5; stroke-linejoin: round; transform-box: fill-box; }
+.date-break__l { transform-origin: 100% 100%; animation: date-split-l 1.8s cubic-bezier(.22, .61, .36, 1) .2s both; }
+.date-break__r { transform-origin: 0% 100%; animation: date-split-r 1.8s cubic-bezier(.22, .61, .36, 1) .2s both; }
+@keyframes date-break-in { 0% { opacity: 0; transform: scale(.7); } 18% { opacity: 1; transform: scale(1); } 75% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes date-split-l { 0%, 30% { transform: none; } 60%, 100% { transform: translateX(-3px) rotate(-9deg); } }
+@keyframes date-split-r { 0%, 30% { transform: none; } 60%, 100% { transform: translateX(3px) rotate(9deg); } }
 @keyframes date-fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
 .date-steps { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; flex: none; }
-.date-step { padding: 5px 10px; border-radius: var(--radius-pill); border: 1px solid var(--gray-200); background: var(--white); color: var(--gray-500); transition: background .4s, color .4s, border-color .4s; }
-.date-step.is-done { background: var(--red-500); border-color: var(--red-500); color: var(--white); }
+.date-step { padding: 5px 10px; border-radius: var(--radius-pill); border: 1px solid var(--gray-200); background: var(--white); color: var(--gray-500); cursor: pointer; transition: background .4s, color .4s, border-color .4s; }
+.date-step.is-done { background: var(--red-50); border-color: var(--red-50); color: var(--red-500); }
+.date-step.is-now { background: var(--red-50); border-color: var(--red-500); color: var(--red-500); font-weight: 600; }
 
 @media (prefers-reduced-motion: reduce) {
   .date-stage *, .date-stage *::before { animation: none !important; transition: none !important; }
-  .date-heart, .date-bolt { display: none; }
+  .date-heart, .date-break { display: none; }
 }
 
-.date-stage > .date-snow, .date-stage > .date-bubble, .date-stage > .date-mood, .date-heart, .date-stage > .date-bolt { z-index: 2; }
+.date-stage > .date-snow, .date-stage > .date-bubble, .date-stage > .date-mood, .date-heart, .date-stage > .date-break { z-index: 2; }
