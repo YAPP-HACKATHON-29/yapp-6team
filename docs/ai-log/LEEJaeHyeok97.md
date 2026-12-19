@@ -4,9 +4,10 @@
 
 ## 2026-12-19
 
-- [설계] 심사 기준(구현 완성도, AI 활용)에 맞춰 시연 안정성 규칙과 AI 활용 기록 규칙을 CLAUDE.md에 넣음. AI가 일하면서 근거를 직접 남기게 함 (CLAUDE.md)
-- [설계] Vercel이 Spring Boot를 실행하지 못하고 배포 설정이 이미 Node 함수 + Supabase 구조라, 팀 합의 후 백엔드 스택을 Java에서 TypeScript(Vercel Functions)로 바꿈
-- [작업] Java로 만든 ai 모듈(약 1,000줄)을 `lib/ai/*.ts` 로 옮김. 계약 4개와 보정·fallback 동작은 그대로, 가짜 fetch 테스트 6개 통과 (de158f6)
+- 14:28 [설계] Vercel이 Spring Boot를 실행하지 못하고 배포 설정이 이미 Node 함수 + Supabase 구조라, 팀 합의 후 백엔드 스택을 Java에서 TypeScript(Vercel Functions)로 바꿈 (de158f6)
+- 14:28 [작업] Java로 만든 ai 모듈(약 1,000줄)을 `lib/ai/*.ts` 로 옮김. 계약 4개와 보정·fallback 동작은 그대로, 가짜 fetch 테스트 6개 통과 (de158f6)
   - 확인한 것: 키 없을 때 기본 결과, PII 마스킹, 장면 보정, 503 재시도, 파싱 2번 실패 시 기본 결과, 타임아웃 재시도 안 함, 숨긴 항목 프롬프트 제외
-- [설계] 눈사람 테이블은 RLS를 켜고 정책을 두지 않음. 프론트의 anon 키로 owner_token을 조회할 수 없게 하려는 것 (f130edf)
-- [설계] CLAUDE.md를 짧은 규칙 문서로 줄이고, 상세 계약은 docs/api.md로 분리. AI가 매번 읽는 분량을 줄여 규칙이 흐려지지 않게 함
+- 14:28 [설계] 눈사람 테이블은 RLS를 켜고 정책을 두지 않음. 프론트의 anon 키로 owner_token을 조회할 수 없게 하려는 것 (f130edf)
+- 14:39 [설계] 심사 기준(구현 완성도, AI 활용)에 맞춰 시연 안정성 규칙과 AI 활용 기록 규칙을 CLAUDE.md에 넣음. AI가 일하면서 근거를 직접 남기게 함 (7fc4188)
+- 14:39 [설계] CLAUDE.md를 짧은 규칙 문서로 줄이고, 상세 계약은 docs/api.md로 분리. AI가 매번 읽는 분량을 줄여 규칙이 흐려지지 않게 함 (7fc4188)
+- 14:41 [설계] 하루에도 여러 번 푸시하므로 AI 활용 기록에 시간을 필수로 하고, 시간은 `date` 로 읽게 함. 첫 기록에 빠졌던 시간을 커밋 시각으로 채움 (CLAUDE.md, docs/ai-log/LEEJaeHyeok97.md)
