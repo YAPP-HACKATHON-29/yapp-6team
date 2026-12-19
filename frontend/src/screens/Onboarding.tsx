@@ -161,14 +161,12 @@ export function Instagram({ initial, onBack, onNext }: { initial: string; onBack
     <section className="screen">
       <TopBar title="인스타그램" onBack={onBack} />
       <div className="body body--grow">
-        <Heading title={<>마음에 드는 상대가 생기면<br />전달할 인스타그램 아이디를<br />알려주세요!</>} sub="서로 마음을 보냈을 때만 상대에게 전해져요." />
+        <Heading title={<>마음에 드는 상대가 생기면 전달할<br />인스타그램 아이디를 알려주세요!</>} sub="서로 마음을 보냈을 때만 상대에게 전해져요." />
         <label className={`ig-field${clean ? ' ig-field--filled' : ''}${clean && !ok ? ' ig-field--bad' : ''}`}>
           <span className="t-body-strong c-gray500" aria-hidden>@</span>
           <input className="t-body-strong" value={id} onChange={(e) => setId(e.target.value.replace(/^@+/, ''))} placeholder="instagram_id" autoCapitalize="none" autoCorrect="off" spellCheck={false} inputMode="email" aria-label="인스타그램 아이디" />
         </label>
-        <p className="t-caption" style={{ color: clean && !ok ? 'var(--red-500)' : 'var(--gray-500)', marginTop: -16 }}>
-          {clean && !ok ? '영문 소문자, 숫자, 마침표(.), 밑줄(_)만 쓸 수 있어요' : '마음이 통하기 전에는 누구에게도 보이지 않아요'}
-        </p>
+        {clean && !ok && <p className="t-caption c-red" style={{ marginTop: -16 }}>영문 소문자, 숫자, 마침표(.), 밑줄(_)만 쓸 수 있어요</p>}
       </div>
       <Bottom point="다음" onPoint={() => onNext(clean)} disabled={!ok} />
     </section>
