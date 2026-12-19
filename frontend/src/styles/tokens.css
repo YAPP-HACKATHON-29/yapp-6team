@@ -12,6 +12,9 @@
   --gray-50: #f7f7f9;
   --white: #ffffff;
   --button-point: #2a2a2a;
+  --ink-soft: #2b2b2b;
+  --shadow-card: 0 8px 12px rgba(0, 0, 0, 0.06);
+  --shadow-float: 0 2px 8px rgba(0, 0, 0, 0.06);
 
   /* space (4의 배수, 좁은 자리만 2·6) */
   --space-xxs: 2px;
@@ -26,7 +29,7 @@
   --space-huge: 48px;
 
   /* layout (쓰임 이름) */
-  --layout-gutter: 20px;
+  --layout-gutter: 24px;
   --layout-top-bar: 56px;
   --layout-page-top: 12px;
   --layout-section: 32px;
@@ -53,15 +56,17 @@
   --font: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
 }
 
-/* 글자 단계: 이 여덟 가지 밖의 크기는 쓰지 않아요 */
-.t-display { font-size: 30px; line-height: 38px; font-weight: 800; letter-spacing: -0.025em; }
-.t-title1 { font-size: 22px; line-height: 30px; font-weight: 700; letter-spacing: -0.02em; }
-.t-title2 { font-size: 18px; line-height: 26px; font-weight: 700; letter-spacing: -0.015em; }
-.t-body { font-size: 15px; line-height: 22px; font-weight: 400; letter-spacing: -0.005em; }
-.t-body-strong { font-size: 15px; line-height: 22px; font-weight: 600; letter-spacing: -0.005em; }
-.t-label { font-size: 13px; line-height: 18px; font-weight: 600; }
-.t-caption { font-size: 12px; line-height: 16px; font-weight: 500; }
-.t-button { font-size: 15px; line-height: 20px; font-weight: 600; }
+/* 글자 단계 (피그마 와이어프레임 31-2 화면 기준) */
+.t-display { font-size: 30px; line-height: 1.28; font-weight: 700; }
+.t-title1 { font-size: 24px; line-height: 1.32; font-weight: 700; }
+.t-nav { font-size: 17px; line-height: 1.4; font-weight: 600; }
+.t-title2 { font-size: 16px; line-height: 1.4; font-weight: 600; }
+.t-body { font-size: 14px; line-height: 1.4; font-weight: 400; }
+.t-body-strong { font-size: 15px; line-height: 1.4; font-weight: 600; }
+.t-desc { font-size: 13px; line-height: 1.45; font-weight: 400; }
+.t-label { font-size: 13px; line-height: 1.4; font-weight: 600; }
+.t-caption { font-size: 12px; line-height: 1.4; font-weight: 400; }
+.t-button { font-size: 17px; line-height: 1.4; font-weight: 600; }
 
 .c-red { color: var(--red-500); }
 .c-gray900 { color: var(--gray-900); }
