@@ -29,7 +29,7 @@
   --space-huge: 48px;
 
   /* layout (쓰임 이름) */
-  --layout-gutter: 24px;
+  --layout-gutter: 20px;
   --layout-top-bar: 56px;
   --layout-page-top: 12px;
   --layout-section: 32px;
@@ -56,17 +56,15 @@
   --font: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
 }
 
-/* 글자 단계 (피그마 와이어프레임 31-2 화면 기준) */
-.t-display { font-size: 30px; line-height: 1.28; font-weight: 700; }
-.t-title1 { font-size: 24px; line-height: 1.32; font-weight: 700; }
-.t-nav { font-size: 17px; line-height: 1.4; font-weight: 600; }
-.t-title2 { font-size: 16px; line-height: 1.4; font-weight: 600; }
-.t-body { font-size: 14px; line-height: 1.4; font-weight: 400; }
-.t-body-strong { font-size: 15px; line-height: 1.4; font-weight: 600; }
-.t-desc { font-size: 13px; line-height: 1.45; font-weight: 400; }
-.t-label { font-size: 13px; line-height: 1.4; font-weight: 600; }
-.t-caption { font-size: 12px; line-height: 1.4; font-weight: 400; }
-.t-button { font-size: 17px; line-height: 1.4; font-weight: 600; }
+/* 글자 단계 (피그마 디자인 시스템 「얍/…」 글자 스타일과 같은 값) */
+.t-display { font-size: 30px; line-height: 38px; font-weight: 800; letter-spacing: -0.025em; }
+.t-title1 { font-size: 22px; line-height: 30px; font-weight: 700; letter-spacing: -0.02em; }
+.t-title2 { font-size: 18px; line-height: 26px; font-weight: 700; letter-spacing: -0.015em; }
+.t-body { font-size: 15px; line-height: 22px; font-weight: 400; letter-spacing: -0.005em; }
+.t-body-strong { font-size: 15px; line-height: 22px; font-weight: 600; letter-spacing: -0.005em; }
+.t-label { font-size: 13px; line-height: 18px; font-weight: 600; }
+.t-caption { font-size: 12px; line-height: 16px; font-weight: 500; }
+.t-button { font-size: 15px; line-height: 20px; font-weight: 600; }
 
 .c-red { color: var(--red-500); }
 .c-gray900 { color: var(--gray-900); }

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Bottom, ChipButton, Heading, HeroBackground, HeroHeading, Snowfall, SpeechBubble, TopBar } from '../components/ui'
+import { Bottom, Heading, HeroDisc, HeroGlow, HeroHeading, SmallButton, Snowfall, SpeechBubble, Tag, TopBar } from '../components/ui'
 import { CHARACTERS, PROMPT, greeting, snowImg } from '../data/characters'
 import type { Assistant, Trait } from '../data/types'
 
@@ -7,11 +7,11 @@ import type { Assistant, Trait } from '../data/types'
 export function Intro({ onNext }: { onNext: () => void }) {
   return (
     <section className="screen">
-      <HeroBackground town />
+      <HeroGlow />
       <Snowfall />
-      <div className="body body--grow body--hero">
-        <HeroHeading eyebrow="나의 크리스마스 비서" title={'올해도 혼자\n보내시려구요?'} />
-        <span style={{ alignSelf: 'flex-start', marginTop: 12, background: 'var(--white)', color: 'var(--red-500)', padding: '10px 16px', borderRadius: '20px 20px 20px 6px', boxShadow: '0 6px 7px rgba(176, 16, 28, 0.15)', fontSize: 14, lineHeight: 1.4, fontWeight: 600 }}>
+      <div className="body body--grow body--hero" style={{ gap: 0 }}>
+        <HeroHeading eyebrow="나의 크리스마스 비서" eyebrowColor="rgba(255, 255, 255, 0.85)" title={'올해도 혼자\n보내시려구요?'} />
+        <span className="t-body-strong c-red" style={{ alignSelf: 'flex-start', marginTop: 12, background: 'var(--white)', padding: '9px 16px', borderRadius: '20px 20px 20px 6px' }}>
           저는 주인님을 그렇게 둘 순 없어요!
         </span>
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, marginTop: 40 }}>
@@ -33,23 +33,23 @@ export function PromptCopy({ onBack, onNext, toast }: { onBack: () => void; onNe
   }
   return (
     <section className="screen">
-      <TopBar title="AI 비서 만들기" onBack={onBack} step={1} />
+      <TopBar title="AI 비서 만들기" onBack={onBack} right="1/5" />
       <div className="body body--grow">
         <SpeechBubble color="red">평소 쓰는 AI한테 이 문장을 보내 주세요!</SpeechBubble>
         <Heading title="나에 대해 알려주세요" sub="ChatGPT, Claude, Gemini 어디든 괜찮아요." />
-        <div className="card card--fill" style={{ gap: 16 }}>
-          <div className="row row--between" style={{ alignItems: 'flex-start' }}>
-            <div className="stack" style={{ gap: 4 }}>
+        <div className="card" style={{ minHeight: 0, flexShrink: 1 }}>
+          <div className="row row--between">
+            <div className="stack">
               <span className="t-title2">내 소개 프롬프트</span>
               <span className="t-caption c-gray500">8개 항목 · 개인정보는 빼고</span>
             </div>
-            <button className="copy-btn t-label" onClick={copy}>복사</button>
+            <SmallButton red onClick={copy}>복사</SmallButton>
           </div>
           <div className="divider" />
-          <p className="c-gray700" style={{ fontSize: 13, lineHeight: 1.55, whiteSpace: 'pre-line', overflowY: 'auto', minHeight: 0 }}>{PROMPT}</p>
+          <p className="t-body c-gray700" style={{ whiteSpace: 'pre-line', overflowY: 'auto', minHeight: 0 }}>{PROMPT}</p>
         </div>
       </div>
-      <Bottom point="프롬프트 복사하기" onPoint={async () => { await copy(); onNext() }} text="복사했어요, 다음  ›" onText={onNext} />
+      <Bottom point="프롬프트 복사하기" onPoint={async () => { await copy(); onNext() }} text="복사했어요, 다음 ›" onText={onNext} />
     </section>
   )
 }
@@ -59,11 +59,11 @@ export function Paste({ onBack, onSubmit, loading }: { onBack: () => void; onSub
   const [text, setText] = useState('')
   return (
     <section className="screen">
-      <TopBar title="붙여넣기" onBack={onBack} step={2} />
+      <TopBar title="붙여넣기" onBack={onBack} right="2/5" />
       <div className="body body--grow">
         <SpeechBubble color="red">AI가 써 준 답을 여기에 붙여 주세요!</SpeechBubble>
         <Heading title="AI의 답을 붙여 넣어 주세요" sub="실명이나 연락처가 섞여 있으면 비서가 빼고 기억해요." />
-        <label className="card card--fill" style={{ gap: 10 }}>
+        <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--layout-label)', flex: 1, minHeight: 0 }}>
           <span className="t-label c-gray700">붙여넣기</span>
           <textarea
             className="textarea t-body"
@@ -85,28 +85,25 @@ export function ProfileReview({ assistant, onBack, onNext }: { assistant: Assist
   const update = (i: number, value: string) => setTraits((t) => t.map((x, j) => (j === i ? { ...x, value } : x)))
   return (
     <section className="screen">
-      <TopBar title="내 비서가 본 나" onBack={onBack} step={3} />
+      <TopBar title="내 비서가 본 나" onBack={onBack} right="3/5" />
       <div className="body body--grow">
         <SpeechBubble color="red">틀린 건 고치고, 빈 건 채워 주세요!</SpeechBubble>
         <Heading title="제가 본 주인님은 이래요" sub="항목을 눌러 언제든 고칠 수 있어요." />
-        <div className="card card--fill" style={{ padding: '6px 12px', overflowY: 'auto' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--layout-item)', overflowY: 'auto', minHeight: 0, flexShrink: 1 }}>
           {traits.map((t, i) => {
             const empty = !t.value
             return (
-              <div key={t.label}>
-                {i > 0 && <div className="divider" style={{ margin: '0 8px' }} />}
-                <div className="row" style={{ padding: '12px 8px 20px', margin: '6px 0', borderRadius: 16, ...(empty ? { background: 'var(--red-50)', border: '1.5px dashed var(--red-500)' } : {}) }}>
-                  <div className="stack grow">
-                    <span className="t-caption c-gray500">{t.label}</span>
-                    {editing === i ? (
-                      <input autoFocus className="t-body-strong" value={t.value} onChange={(e) => update(i, e.target.value)} onBlur={() => setEditing(null)}
-                        style={{ border: 0, outline: 0, padding: 0, background: 'transparent', color: 'var(--gray-900)' }} placeholder="여기에 적어 주세요" />
-                    ) : (
-                      <span className="t-body-strong" style={{ lineHeight: 1.35 }}>{t.value || '비서가 아직 잘 모르겠대요'}</span>
-                    )}
-                  </div>
-                  <ChipButton red={empty} onClick={() => setEditing(i)}>{empty ? '채우기' : '수정'}</ChipButton>
+              <div key={t.label} className="card card--md" style={{ flexDirection: 'row', alignItems: 'center', gap: 0, ...(empty ? { background: 'var(--red-50)', border: '1px dashed var(--red-500)' } : {}) }}>
+                <div className="stack grow">
+                  <span className="t-caption c-gray500">{t.label}</span>
+                  {editing === i ? (
+                    <input autoFocus className="t-body-strong" value={t.value} onChange={(e) => update(i, e.target.value)} onBlur={() => setEditing(null)}
+                      style={{ border: 0, outline: 0, padding: 0, background: 'transparent', color: 'var(--gray-900)' }} placeholder="여기에 적어 주세요" />
+                  ) : (
+                    <span className="t-body-strong">{t.value || '비서가 아직 잘 모르겠대요'}</span>
+                  )}
                 </div>
+                <SmallButton red={empty} onClick={() => setEditing(i)}>{empty ? '채우기' : '수정'}</SmallButton>
               </div>
             )
           })}
@@ -119,25 +116,25 @@ export function ProfileReview({ assistant, onBack, onNext }: { assistant: Assist
 
 // O4-1 내 눈사람 탄생
 export function SnowmanBorn({ assistant, onNext }: { assistant: Assistant; onNext: () => void }) {
-  const ch = CHARACTERS[assistant.color]
-  const kw = `${ch.keyword} 눈사람`
+  const kw = `${CHARACTERS[assistant.color].keyword} 눈사람`
   const [before, after] = greeting(assistant.color).split(kw)
   return (
     <section className="screen">
-      <HeroBackground />
-      <div className="body body--grow body--hero">
+      <HeroDisc />
+      <TopBar />
+      <div className="body body--grow">
         <HeroHeading eyebrow="AI 산타가 주인님 닮은 비서를 만들었어요" title={`${kw}이\n태어났어요!`} />
-        <div style={{ position: 'relative', alignSelf: 'center', marginTop: 34, width: 200, height: 234 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 'var(--layout-label)' }}>
           <img src={snowImg(assistant.color)} alt={kw} width={200} height={220}
-            style={{ width: 200, height: 220, objectFit: 'contain', background: 'var(--white)', borderRadius: 32, boxShadow: '0 14px 30px rgba(176, 16, 28, 0.22)' }} />
-          <span style={{ position: 'absolute', left: '50%', bottom: 0, transform: 'translateX(-50%)', width: 100, height: 32, display: 'grid', placeItems: 'center', borderRadius: 16, background: 'var(--white)', boxShadow: '0 4px 5px rgba(0, 0, 0, 0.12)', color: 'var(--red-500)', fontSize: 13, lineHeight: 1.4, fontWeight: 700, whiteSpace: 'nowrap' }}>{kw}</span>
+            style={{ width: 200, height: 220, objectFit: 'contain', background: 'var(--white)', border: '1px solid var(--gray-200)', borderRadius: 'var(--radius-lg)' }} />
+          <Tag>{kw}</Tag>
         </div>
-        <p className="center" style={{ marginTop: 24, fontSize: 18, lineHeight: 1.5, fontWeight: 600 }}>
+        <p className="t-body-strong center">
           {before.trim()}<br /><span className="c-red">{kw}</span>{after}
         </p>
-        <div className="card" style={{ marginTop: 30, padding: '18px 20px', gap: 4 }}>
+        <div className="card" style={{ gap: 'var(--layout-text)' }}>
           <span className="t-label c-red">산타가 본 주인님</span>
-          <span className="t-body c-gray700" style={{ lineHeight: 1.45 }}>{assistant.reason}</span>
+          <span className="t-body c-gray700">{assistant.reason}</span>
         </div>
       </div>
       <Bottom point="다음" onPoint={onNext} />
@@ -155,21 +152,18 @@ export function HowItWorks({ assistant, onBack, onNext }: { assistant: Assistant
   ]
   return (
     <section className="screen">
-      <TopBar title="진행 방식" onBack={onBack} step={5} />
+      <TopBar title="진행 방식" onBack={onBack} right="5/5" />
       <div className="body body--grow">
         <SpeechBubble color={assistant.color}>좋아요! 이제부터 제가 이렇게 움직일게요.</SpeechBubble>
         <Heading title="크리스마스까지 이렇게 진행돼요" sub="내 정보는 상대 비서에게 그대로 넘기지 않아요." />
-        <div className="card card--fill">
+        <div className="card" style={{ gap: 'var(--layout-group)' }}>
           {steps.map(([k, v], i) => (
-            <div key={k} style={{ position: 'relative', height: i < steps.length - 1 ? 96 : 'auto' }}>
-              <div className="step">
-                <span className={`step__num${i === 0 ? ' step__num--on' : ''}`}>{i + 1}</span>
-                <div className="stack grow" style={{ gap: 4 }}>
-                  <span className="t-body-strong">{k}</span>
-                  <span className="t-desc c-gray500">{v}</span>
-                </div>
+            <div key={k} style={{ display: 'flex', alignItems: 'flex-start' }}>
+              <span className={`num t-label${i === 0 ? ' num--on' : ''}`}>{i + 1}</span>
+              <div className="stack grow">
+                <span className="t-body-strong">{k}</span>
+                <span className="t-caption c-gray500">{v}</span>
               </div>
-              {i < steps.length - 1 && <span style={{ position: 'absolute', left: 19, top: 48, height: 40, borderLeft: '1.5px dashed var(--red-200)' }} />}
             </div>
           ))}
         </div>
