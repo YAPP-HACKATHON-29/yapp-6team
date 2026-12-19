@@ -112,12 +112,8 @@ function fetchCandidates(): Promise<CandidatesRes> {
   return candidatesCache
 }
 
-/** 탐색 과정에서 보여 줄 평가 후보 수 (나머지는 "외 N명") */
-const SHOW_SHORTLIST = 5
-
 /**
- * 홈의 실시간 대화: 눈사람이 실제로 후보를 찾아본 과정 전체 (6번 응답 그대로).
- * 둘러보기 → AI 한 번 평가(점수·이유) → 고른 후보들과 차례로 대화 → 가장 잘 맞은 분.
+ * 홈의 실시간 대화: 눈사람이 찾아본 사람 중 가장 잘 맞는 3명과 차례로 나눈 대화 (6번 응답 그대로).
  */
 export async function getLiveChat(): Promise<ChatMessage[]> {
   if (useMock) return MOCK_CHAT
@@ -125,18 +121,8 @@ export async function getLiveChat(): Promise<ChatMessage[]> {
   const sys = (text: string): ChatMessage => ({ from: 'system', text })
   const out: ChatMessage[] = []
 
-  if (search && search.scanned > 0) {
-    out.push(sys(`오늘의 눈사람 ${search.scanned}명을 둘러보는 중…`))
-    const list = search.shortlist
-    if (list.length > candidates.length) {
-      out.push(sys(`조건이 맞는 ${search.matched}명 중 ${list.length}명을 ${search.byAi ? 'AI가 한 번에' : '취향 점수로'} 평가했어요`))
-      for (const s of list.slice(0, SHOW_SHORTLIST)) {
-        out.push(sys(`${s.nickname} · ${s.score}점${s.reason ? ` · ${s.reason}` : ''} ${s.picked ? '→ 대화해 볼게요' : '→ 패스'}`))
-      }
-      if (list.length > SHOW_SHORTLIST) out.push(sys(`외 ${list.length - SHOW_SHORTLIST}명은 아쉽지만 패스`))
-    } else if (candidates.length > 0) {
-      out.push(sys(`조건이 맞는 ${search.matched}명과 모두 이야기해 볼게요`))
-    }
+  if (search && search.matched > candidates.length && candidates.length > 0) {
+    out.push(sys(`${search.matched}명 중 가장 잘 맞는 ${candidates.length}명과 이야기해 볼게요`))
   }
 
   // 고른 후보들과 차례로 대화 (케미 높은 순)
