@@ -109,7 +109,7 @@ export function ProfileReview({ assistant, onBack, onNext }: { assistant: Assist
           })}
         </div>
       </div>
-      <Bottom point="다음" onPoint={() => onNext(traits)} text="+ 더 알려주기" onText={() => { const i = traits.findIndex((t) => !t.value); setEditing(i >= 0 ? i : 0) }} />
+      <Bottom point="다음" onPoint={() => onNext(traits)} />
     </section>
   )
 }

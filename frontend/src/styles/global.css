@@ -87,7 +87,7 @@ p, h1, h2 { margin: 0; }
 .btn-small--red { background: var(--red-500); color: var(--white); }
 
 /* SpeechBubble: 아바타 40 + 빨간 말풍선 */
-.bubble { display: flex; align-items: flex-start; flex: none; min-height: 40px; margin-bottom: -6px; }
+.bubble { display: flex; gap: 8px; align-items: flex-start; flex: none; min-height: 40px; margin-bottom: -6px; }
 .bubble__text { background: var(--red-500); color: var(--white); padding: var(--space-md) var(--layout-block); border-radius: 4px 16px 16px 16px; min-width: 0; }
 
 /* avatar: 눈사람 얼굴 원 */
