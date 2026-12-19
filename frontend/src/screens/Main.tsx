@@ -132,31 +132,58 @@ export function Candidates({ assistant, candidates, onBack, onPick, loading }: {
   )
 }
 
-// M3 데이트 결과
-export function DateResultScreen({ assistant, result, onBack, onWatch, onRetry }: { assistant: Assistant; result: DateResult; onBack: () => void; onWatch: () => void; onRetry: () => void }) {
+// M3 데이트 결과: 빨간 머리에 두 눈사람과 케미, 아래는 하이라이트와 다시 보기
+export function DateResultScreen({ assistant, result, onBack, onWatch }: { assistant: Assistant; result: DateResult; onBack: () => void; onWatch: () => void; onRetry: () => void }) {
+  const moments = result.scenes.filter((s) => s.mood !== 'calm')
   return (
-    <section className="screen">
-      <TopBar title="데이트 결과" onBack={onBack} />
-      <div className="body body--grow">
-        <SpeechBubble color={assistant.color}>{result.candidate.assistantName}의 주인과 데이트 다녀왔어요!</SpeechBubble>
-        <Heading title={<><span className="c-red">케미 {result.chemistry}</span>, 꽤 잘 맞았어요</>} sub="설렌 순간과 파토날 뻔한 순간을 정리했어요." />
-        <div className="card" style={{ alignItems: 'center' }}>
-          <div style={{ display: 'flex', alignItems: 'center' }}>
-            <Avatar color={assistant.color} size={88} />
-            <span className="num num--on t-label" style={{ width: 36, height: 36 }}>♥</span>
-            <Avatar color={result.candidate.color} size={88} />
+    <section className="screen screen--flush">
+      <header style={{ flex: 'none', background: 'var(--red-500)', borderRadius: '0 0 var(--radius-lg) var(--radius-lg)', paddingTop: 'max(44px, env(safe-area-inset-top))' }}>
+        <div className="topbar" style={{ color: 'var(--gray-100)' }}>
+          <div className="topbar__side">
+            <button className="topbar__back" aria-label="뒤로" onClick={onBack} style={{ color: 'inherit' }}>
+              <svg width="10" height="17" viewBox="0 0 10 17" fill="none" aria-hidden><path d="M8.5 1.5 1.5 8.5l7 7" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            </button>
           </div>
+          <h1 className="topbar__title t-title2">데이트 결과</h1>
+          <div className="topbar__side topbar__side--right" />
         </div>
-        <div className="card" style={{ gap: 'var(--layout-group)' }}>
-          {([['♥', '설렌 순간', result.heart], ['!', '파토날 뻔한 순간', result.crisis]] as const).map(([ic, k, v]) => (
-            <div key={k} style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
-              <span className="num t-label">{ic}</span>
-              <div className="stack grow"><span className="t-caption c-gray500">{k}</span><span className="t-body-strong">{v}</span></div>
-            </div>
-          ))}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '12px 20px 20px' }}>
+          <div style={{ position: 'relative', display: 'flex', alignItems: 'center', alignSelf: 'flex-start' }}>
+            <span style={{ marginRight: -8 }}><Avatar color={assistant.color} size={60} /></span>
+            <Avatar color={result.candidate.color} size={60} />
+            <span style={{ position: 'absolute', left: 42, top: 16, width: 27, height: 27, borderRadius: 16, background: 'var(--white)', border: '1px solid var(--red-50)', display: 'grid', placeItems: 'center' }}>
+              <img src="/heart.svg" width={16} height={16} alt="" />
+            </span>
+          </div>
+          <span style={{ height: 8 }} />
+          <p className="t-caption c-white" style={{ opacity: 0.8 }}>{assistant.name} × {result.candidate.assistantName}의 주인 · 12월 24일 데이트</p>
+          <h2 className="t-display c-white">케미 {result.chemistry}점,<br />꽤 잘 맞았어요</h2>
         </div>
+      </header>
+      <div className="body body--grow" style={{ padding: '24px 20px calc(var(--space-xxxl) + env(safe-area-inset-bottom))', gap: 16, overflowY: 'auto' }}>
+        <span className="t-title2">데이트 하이라이트</span>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {moments.map((m, i) => {
+            const heart = m.mood === 'heart'
+            return (
+              <div key={i} style={{ display: 'flex', gap: 12, alignItems: 'flex-start', padding: '14px 16px', borderRadius: 16, background: heart ? 'var(--red-50)' : 'var(--gray-50)' }}>
+                <span className="t-caption c-white" style={{ padding: '3px 8px', borderRadius: 'var(--radius-pill)', background: heart ? 'var(--red-500)' : 'var(--gray-700)', flex: 'none' }}>{heart ? '설렘' : '위기'}</span>
+                <div className="stack grow">
+                  <span className="t-body-strong">{m.event}</span>
+                  <span className="t-caption c-gray500">{m.scene}</span>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+        <button onClick={onWatch} style={{ display: 'flex', gap: 12, alignItems: 'center', padding: '12px 16px 12px 12px', borderRadius: 16, background: 'var(--gray-900)', textAlign: 'left', flex: 'none' }}>
+          <span style={{ width: 40, height: 40, borderRadius: 20, background: 'var(--red-500)', display: 'grid', placeItems: 'center', flex: 'none' }}><img src="/play.svg" width={20} height={20} alt="" /></span>
+          <span className="stack grow c-white">
+            <span className="t-body-strong">데이트 다시 보기</span>
+            <span className="t-caption" style={{ opacity: 0.6 }}>30초 애니메이션</span>
+          </span>
+        </button>
       </div>
-      <Bottom point="데이트 엿보기" onPoint={onWatch} text="다른 후보로 다시 해보기" onText={onRetry} />
     </section>
   )
 }
