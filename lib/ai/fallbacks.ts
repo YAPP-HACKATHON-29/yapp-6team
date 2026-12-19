@@ -92,18 +92,24 @@ export function fallbackChat(me: Persona | null | undefined, partner: Persona | 
   const myLike = first(m.interests, '맛집 탐방');
   const wish = p.christmasWish.trim() === '' ? '따뜻한 데서 케이크 먹기' : p.christmasWish;
 
+  // 두 눈사람은 비서라서 자기 이야기가 아니라 주인 이야기를 한다
   const lines: ChatLine[] = [
-    { speaker: 'me', text: `안녕하세요! 혹시 ${partnerLike} 좋아하세요?` },
-    { speaker: 'partner', text: '네 완전요! 요즘 제일 빠져 있어요' },
-    { speaker: 'me', text: `저는 요즘 ${myLike} 생각만 해요` },
-    { speaker: 'partner', text: `오 ${myLike}! 저도 궁금했어요` },
-    { speaker: 'me', text: '크리스마스엔 뭐 하고 싶으세요?' },
-    { speaker: 'partner', text: `${wish}! 같이 하면 좋겠네요` },
+    { speaker: 'me', text: `안녕하세요! 그쪽 주인님도 ${partnerLike} 좋아하세요?` },
+    { speaker: 'partner', text: '네! 우리 주인님 요즘 제일 빠져 있어요' },
+    { speaker: 'me', text: `우리 주인님은 요즘 ${myLike} 얘기만 해요` },
+    { speaker: 'partner', text: `오 ${myLike}! 우리 주인님도 궁금해할 것 같아요` },
+    { speaker: 'me', text: '그쪽 주인님은 크리스마스에 뭐 하고 싶어 하세요?' },
+    { speaker: 'partner', text: `${quoteWish(wish)} 두 분 잘 맞겠어요` },
   ];
 
   const common = shared(m, p);
   const comment = common.length === 0 ? '서로 궁금한 게 많은 사이' : `${common[0]} 얘기로 금방 친해짐`;
   return { lines, chemistry: chemistry(m, p), comment };
+}
+
+/** 소원을 전하는 말. 소원이 명사형이든 문장이든 어색하지 않게 따옴표로 감싼다. */
+function quoteWish(wish: string): string {
+  return `"${wish.trim().replace(/[.!~]+$/, '')}"래요!`;
 }
 
 export function fallbackChatLine(index: number, me: Persona, partner: Persona): ChatLine {
