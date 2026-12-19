@@ -1,0 +1,109 @@
+/**
+ * AI 계약에 쓰는 데이터 모양. (Java ai/dto 를 옮긴 것)
+ */
+
+/** 눈사람의 성격 요약. hidden 에 든 필드명은 AI 프롬프트에 넣지 않고, 남의 눈사람 조회 시 빈 값으로 응답한다. */
+export interface Persona {
+  oneLiner: string;
+  interests: string[];
+  weekend: string;
+  talkStyle: string;
+  likeTopics: string[];
+  avoidTopics: string[];
+  loveValue: string;
+  notMatch: string;
+  christmasWish: string;
+  hidden: string[];
+  piiWarnings: string[];
+}
+
+/** 후보와의 대화 한 줄. speaker 는 "me" 또는 "partner". */
+export interface ChatLine {
+  speaker: 'me' | 'partner';
+  text: string;
+}
+
+/** 후보 한 명과 나눈 대화. lines 는 6줄(me/partner 번갈아), chemistry 는 0~100. */
+export interface CandidateChat {
+  lines: ChatLine[];
+  chemistry: number;
+  comment: string;
+}
+
+export type SceneName = 'tree' | 'cafe' | 'market' | 'dinner' | 'walk';
+export type SceneEvent = '설렘' | '위기' | null;
+
+/** 데이트 장면 하나. mood: -2~2, line: 40자 이내 */
+export interface Scene {
+  scene: SceneName;
+  mood: number;
+  event: SceneEvent;
+  speaker: 'a' | 'b';
+  line: string;
+}
+
+/** 데이트 요약: 설렘 포인트, 위기 포인트, 실제 데이트 팁. */
+export interface DateSummary {
+  heart: string[];
+  crisis: string[];
+  tip: string;
+}
+
+/** 데이트 시뮬레이션 결과. scenes 는 tree, cafe, market, dinner, walk 순서로 정확히 5개. */
+export interface DateResult {
+  chemistry: number;
+  scenes: Scene[];
+  summary: DateSummary;
+}
+
+/** 두 주인에게 보여 줄 첫인사 초안. */
+export interface Greetings {
+  a: string;
+  b: string;
+}
+
+type StringField = 'oneLiner' | 'weekend' | 'talkStyle' | 'loveValue' | 'notMatch' | 'christmasWish';
+type ListField = 'interests' | 'likeTopics' | 'avoidTopics';
+export type PersonaField = StringField | ListField;
+
+/** 숨길 수 있는 필드 이름 (hidden 에 들어갈 수 있는 값). */
+export const PERSONA_FIELDS: readonly PersonaField[] = [
+  'oneLiner', 'interests', 'weekend', 'talkStyle', 'likeTopics',
+  'avoidTopics', 'loveValue', 'notMatch', 'christmasWish',
+];
+
+const STRING_FIELDS: readonly StringField[] = ['oneLiner', 'weekend', 'talkStyle', 'loveValue', 'notMatch', 'christmasWish'];
+const LIST_FIELDS: readonly ListField[] = ['interests', 'likeTopics', 'avoidTopics'];
+
+export function emptyPersona(): Persona {
+  return toPersona({});
+}
+
+/** DB 에서 읽은 JSON 등 모양이 불확실한 값을 빈 칸 없는 Persona 로 만든다. */
+export function toPersona(value: unknown): Persona {
+  const v = (value && typeof value === 'object' ? value : {}) as Record<string, unknown>;
+  const str = (x: unknown) => (typeof x === 'string' ? x : '');
+  const list = (x: unknown) => (Array.isArray(x) ? x.filter((i): i is string => typeof i === 'string') : []);
+  return {
+    oneLiner: str(v.oneLiner),
+    interests: list(v.interests),
+    weekend: str(v.weekend),
+    talkStyle: str(v.talkStyle),
+    likeTopics: list(v.likeTopics),
+    avoidTopics: list(v.avoidTopics),
+    loveValue: str(v.loveValue),
+    notMatch: str(v.notMatch),
+    christmasWish: str(v.christmasWish),
+    hidden: list(v.hidden),
+    piiWarnings: list(v.piiWarnings),
+  };
+}
+
+/** hidden 에 든 필드를 빈 값으로 바꾼 사본. AI 프롬프트와 남의 눈사람 조회에 쓴다. */
+export function visibleOnly(persona: Persona): Persona {
+  const p = toPersona(persona);
+  const out: Persona = { ...p, interests: [...p.interests], likeTopics: [...p.likeTopics], avoidTopics: [...p.avoidTopics] };
+  for (const f of STRING_FIELDS) if (p.hidden.includes(f)) out[f] = '';
+  for (const f of LIST_FIELDS) if (p.hidden.includes(f)) out[f] = [];
+  return out;
+}
