@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { KAKAO_LOGIN_URL, createAssistant, getCandidates, getLiveChat, getMyAssistant, restoreLogin, saveTraits, simulateDate, useMock } from './api/client'
+import { KAKAO_LOGIN_URL, createAssistant, getCandidates, getLiveChat, getMetAssistants, getMyAssistant, restoreLogin, saveTraits, simulateDate, useMock, type MetAssistant } from './api/client'
 import type { Assistant, Candidate, ChatMessage, DateResult } from './data/types'
 import { HowItWorks, Intro, Paste, ProfileReview, PromptCopy, SnowmanBorn } from './screens/Onboarding'
 import { Candidates, DateResultScreen, DateWatch, Home } from './screens/Main'
@@ -10,6 +10,7 @@ export default function App() {
   const [step, setStep] = useState<Step>('intro')
   const [assistant, setAssistant] = useState<Assistant | null>(null)
   const [chat, setChat] = useState<ChatMessage[]>([])
+  const [met, setMet] = useState<MetAssistant[]>([])
   const [candidates, setCandidates] = useState<Candidate[]>([])
   const [result, setResult] = useState<DateResult | null>(null)
   const [loading, setLoading] = useState(false)
@@ -44,7 +45,10 @@ export default function App() {
   }
 
   useEffect(() => {
-    if (step === 'home') getLiveChat().then(setChat).catch(() => toast('대화를 불러오지 못했어요'))
+    if (step === 'home') {
+      getLiveChat().then(setChat).catch(() => toast('대화를 불러오지 못했어요'))
+      getMetAssistants().then(setMet).catch(() => setMet([]))
+    }
     if (step === 'candidates' && candidates.length === 0) getCandidates().then(setCandidates).catch(() => toast('후보를 불러오지 못했어요'))
   }, [step, candidates.length])
 
@@ -67,7 +71,7 @@ export default function App() {
       )}
       {step === 'born' && assistant && <SnowmanBorn assistant={assistant} onNext={() => go('how')} />}
       {step === 'how' && assistant && <HowItWorks assistant={assistant} onBack={() => go('born')} onNext={() => go('home')} />}
-      {step === 'home' && assistant && <Home assistant={assistant} chat={chat} onCandidates={() => go('candidates')} />}
+      {step === 'home' && assistant && <Home assistant={assistant} chat={chat} met={met} onCandidates={() => go('candidates')} />}
       {step === 'candidates' && assistant && (
         <Candidates assistant={assistant} candidates={candidates} onBack={() => go('home')} onPick={onPick} loading={loading} />
       )}

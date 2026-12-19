@@ -138,6 +138,7 @@ const toScene = (s: SceneRes): DateScene => ({
 /** 7번 POST /api/dates -> DateResult. 요청 모양은 date 담당(yeonu)과 맞추는 중이라 후보 id 를 두 이름으로 보내요. */
 export async function simulateDate(candidate: Candidate): Promise<DateResult> {
   if (useMock) return mockDate(candidate)
+  rememberDate(candidate)
   try {
     const raw = await request<DateRes | { result: DateRes }>('/api/dates', {
       method: 'POST', auth: true,
@@ -176,6 +177,39 @@ export async function restoreLogin(): Promise<LoginState> {
     candidatesCache = null
   }
   return { loggedIn: me.loggedIn, nickname: me.user?.nickname ?? null, hasSnowman: Boolean(me.snowman) }
+}
+
+// ---------- 오늘 만난 비서: 실제로 대화한 후보 + 데이트를 다녀온 상대 ----------
+
+export interface MetAssistant { id: string; name: string; color: SnowColor }
+
+const KEY_DATED = 'snowman.dated'
+
+// TODO(7번 API가 데이트를 저장하면 서버에서 읽기): 지금은 이 기기에 기록해요.
+function datedPartners(): MetAssistant[] {
+  try {
+    const all = JSON.parse(localStorage.getItem(KEY_DATED) ?? '{}') as Record<string, MetAssistant[]>
+    return all[localStorage.getItem(KEY_ID) ?? ''] ?? []
+  } catch { return [] }
+}
+
+function rememberDate(c: Candidate): void {
+  const me = localStorage.getItem(KEY_ID)
+  if (!me) return
+  try {
+    const all = JSON.parse(localStorage.getItem(KEY_DATED) ?? '{}') as Record<string, MetAssistant[]>
+    const list = (all[me] ?? []).filter((m) => m.id !== c.id)
+    all[me] = [{ id: c.id, name: c.assistantName, color: c.color }, ...list]
+    localStorage.setItem(KEY_DATED, JSON.stringify(all))
+  } catch { /* 기록 실패는 무시 */ }
+}
+
+/** 홈의 "오늘 만난 비서". 첫 번째가 실시간 대화 상대예요. 6번은 캐시를 써서 AI를 다시 부르지 않아요. */
+export async function getMetAssistants(): Promise<MetAssistant[]> {
+  if (useMock) return (await mockCandidates()).map((c) => ({ id: c.id, name: c.assistantName, color: c.color }))
+  const talked = (await getCandidates()).map((c) => ({ id: c.id, name: c.assistantName, color: c.color }))
+  const dated = datedPartners().filter((d) => !talked.some((t) => t.id === d.id))
+  return [...talked, ...dated]
 }
 
 /** 4번 GET /api/snowmen/{id}: 이 기기에 저장된 내 눈사람 (로그인 후 이어 보기) */

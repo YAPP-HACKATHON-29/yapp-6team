@@ -5,7 +5,7 @@ import type { Assistant, Candidate, ChatMessage, DateResult } from '../data/type
 import '../styles/date.css'
 
 // M1 메인 · 비서들의 실시간 채팅
-export function Home({ assistant, chat, onCandidates }: { assistant: Assistant; chat: ChatMessage[]; onCandidates: () => void }) {
+export function Home({ assistant, chat, met = [], onCandidates }: { assistant: Assistant; chat: ChatMessage[]; met?: { id: string; name: string; color: SnowColor }[]; onCandidates: () => void }) {
   const [shown, setShown] = useState(1)
   const [noti, setNoti] = useState(false)
   const [sheetClosed, setSheetClosed] = useState(false)
@@ -15,7 +15,8 @@ export function Home({ assistant, chat, onCandidates }: { assistant: Assistant; 
     const t = setTimeout(() => setNoti(true), 1200); return () => clearTimeout(t)
   }, [shown, chat.length])
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }) }, [shown])
-  const met: [string, SnowColor][] = [['토토', 'green'], ['모모', 'blue'], ['별이', 'purple']]
+  // 오늘 만난 비서: 실제로 대화한 후보 + 데이트를 다녀온 상대. 첫 번째가 실시간 대화 상대
+  const partner = met[0] ?? { id: '', name: '후보', color: 'green' as SnowColor }
   const now = new Date()
   const dday = Math.max(0, Math.ceil((new Date(now.getFullYear(), 11, 25).getTime() - new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) / 86400000))
   const today = `${now.getMonth() + 1}월 ${now.getDate()}일 ${'일월화수목금토'[now.getDay()]}요일 · 크리스마스까지 ${dday}일`
@@ -31,7 +32,7 @@ export function Home({ assistant, chat, onCandidates }: { assistant: Assistant; 
         </div>
         <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: 8, padding: '20px 20px 0' }}>
           <p className="t-caption c-white" style={{ opacity: 0.8 }}>{today}</p>
-          <h2 className="t-display c-white" style={{ position: 'relative', zIndex: 1 }}>{assistant.name}가 지금<br />토토랑 수다 떠는 중</h2>
+          <h2 className="t-display c-white" style={{ position: 'relative', zIndex: 1 }}>{assistant.name}가 지금<br />{partner.name}랑 수다 떠는 중</h2>
           <p className="t-body c-white" style={{ opacity: 0.85, position: 'relative', zIndex: 1 }}>오늘 4번째 대화예요.<br />잘 맞으면 바로 알려 드릴게요.</p>
           <div className="crop" aria-hidden style={{ position: 'absolute', left: 'calc(100% - 132px)', top: 44, width: 147, height: 175 }}>
             <img src={snowImg(assistant.color)} alt="" style={{ width: '167.89%', height: '141.11%', left: '-33.95%', top: 0 }} />
@@ -42,10 +43,10 @@ export function Home({ assistant, chat, onCandidates }: { assistant: Assistant; 
 
       <div className="body body--grow" style={{ paddingTop: 19, paddingBottom: 'calc(var(--space-xxxl) + env(safe-area-inset-bottom))' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--layout-block)' }}>
-          <div className="row row--between"><span className="t-title2">오늘 만난 비서</span><span className="t-caption c-gray500">12명</span></div>
+          <div className="row row--between"><span className="t-title2">오늘 만난 비서</span><span className="t-caption c-gray500">{met.length}명</span></div>
           <div style={{ display: 'flex', alignItems: 'flex-start' }}>
-            {met.map(([n, c], i) => (
-              <div key={n} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 'var(--space-s)', marginRight: i < met.length - 1 ? -12 : 0, position: 'relative', zIndex: met.length - i }}>
+            {met.map(({ id, name: n, color: c }, i) => (
+              <div key={id} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 'var(--space-s)', marginRight: i < met.length - 1 ? -12 : 0, position: 'relative', zIndex: met.length - i }}>
                 <Avatar color={c} size={52} /><span className="t-caption c-gray700">{n}</span>
               </div>
             ))}
@@ -54,18 +55,18 @@ export function Home({ assistant, chat, onCandidates }: { assistant: Assistant; 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--layout-block)', flex: 1, minHeight: 0 }}>
           <div className="row row--between"><span className="t-title2">실시간 대화</span><Tag>LIVE</Tag></div>
           <div className="card" style={{ gap: 14, flex: '0 1 292px', minHeight: 0, overflowY: 'auto' }}>
-            <span className="t-caption c-gray500">{assistant.name} × 토토</span>
+            <span className="t-caption c-gray500">{assistant.name} × {partner.name}</span>
             {chat.slice(0, shown).map((m, i) => {
               const me = m.from === 'me'
               return (
                 <div key={i} style={{ display: 'flex', gap: 'var(--layout-label)', alignItems: 'flex-start', justifyContent: me ? 'flex-end' : 'flex-start', animation: 'pop .4s ease' }}>
-                  {!me && <Avatar color="green" size={32} />}
+                  {!me && <Avatar color={partner.color} size={32} />}
                   <span className="t-body" style={{ maxWidth: 250, padding: 'var(--space-sm) var(--space-md)', borderRadius: 'var(--radius-md)', background: me ? 'var(--red-500)' : 'var(--gray-100)', color: me ? 'var(--white)' : 'var(--gray-900)' }}>{m.text}</span>
                   {me && <Avatar color={assistant.color} size={32} />}
                 </div>
               )
             })}
-            {shown < chat.length && <span className="t-caption c-gray500">토토가 입력 중 …</span>}
+            {shown < chat.length && <span className="t-caption c-gray500">{partner.name}가 입력 중 …</span>}
             <div ref={endRef} />
           </div>
         </div>
