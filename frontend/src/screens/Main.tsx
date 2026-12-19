@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Avatar, Bottom, Heading, SpeechBubble, Tag, TopBar } from '../components/ui'
+import { Avatar, Bottom, Heading, Snowfall, SpeechBubble, Tag, TopBar } from '../components/ui'
 import { CHARACTERS, snowImg, type SnowColor } from '../data/characters'
 import type { Assistant, Candidate, ChatMessage, DateResult } from '../data/types'
 
@@ -14,27 +14,31 @@ export function Home({ assistant, chat, onCandidates }: { assistant: Assistant; 
   }, [shown, chat.length])
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }) }, [shown])
   const met: [string, SnowColor][] = [['토토', 'green'], ['모모', 'blue'], ['별이', 'purple']]
+  const now = new Date()
+  const dday = Math.max(0, Math.ceil((new Date(now.getFullYear(), 11, 25).getTime() - new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) / 86400000))
+  const today = `${now.getMonth() + 1}월 ${now.getDate()}일 ${'일월화수목금토'[now.getDay()]}요일 · 크리스마스까지 ${dday}일`
   return (
     <section className="screen screen--flush">
-      <header style={{ flex: 'none', background: 'var(--red-500)', borderRadius: '0 0 var(--radius-lg) var(--radius-lg)', padding: 'max(44px, env(safe-area-inset-top)) 0 var(--layout-group)' }}>
-        <div className="topbar">
-          <div className="topbar__side" />
-          <h1 className="topbar__title t-title2 c-white">홈</h1>
+      <header style={{ position: 'relative', flex: 'none', overflow: 'hidden', background: 'var(--red-500)', borderRadius: '0 0 var(--radius-lg) var(--radius-lg)', padding: 'max(44px, env(safe-area-inset-top)) 0 28px' }}>
+        <div className="row row--between" style={{ padding: '6px 20px' }}>
+          <h1 className="t-title2 c-white">눈맞춤</h1>
           <button onClick={onCandidates} aria-label="알림" style={{ position: 'relative', width: 24, height: 24 }}>
             <img src="/bell.svg" width={24} height={24} alt="" />
             {noti && <span style={{ position: 'absolute', top: 0, right: 0, width: 8, height: 8, borderRadius: '50%', background: 'var(--gray-900)', border: '1.5px solid var(--white)' }} />}
           </button>
         </div>
-        <div style={{ display: 'flex', gap: 6, alignItems: 'center', padding: 'var(--layout-page-top) var(--layout-gutter) 0' }}>
-          <Avatar color={assistant.color} size={48} />
-          <div className="stack grow c-white">
-            <span className="t-caption">안녕하세요 주인님,</span>
-            <span className="t-title2">{assistant.name}가 열심히 애인 후보를 찾고있어요!</span>
+        <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: 8, padding: '20px 20px 0' }}>
+          <p className="t-caption c-white" style={{ opacity: 0.8 }}>{today}</p>
+          <h2 className="t-display c-white" style={{ position: 'relative', zIndex: 1 }}>{assistant.name}가 지금<br />토토랑 수다 떠는 중</h2>
+          <p className="t-body c-white" style={{ opacity: 0.85, position: 'relative', zIndex: 1 }}>오늘 4번째 대화예요.<br />잘 맞으면 바로 알려 드릴게요.</p>
+          <div className="crop" aria-hidden style={{ position: 'absolute', left: 'calc(100% - 132px)', top: 44, width: 147, height: 175 }}>
+            <img src={snowImg(assistant.color)} alt="" style={{ width: '167.89%', height: '141.11%', left: '-33.95%', top: 0 }} />
           </div>
         </div>
+        <Snowfall fall={300} />
       </header>
 
-      <div className="body body--grow" style={{ paddingTop: 'var(--layout-group)', paddingBottom: 'calc(var(--space-xxxl) + env(safe-area-inset-bottom))' }}>
+      <div className="body body--grow" style={{ paddingTop: 19, paddingBottom: 'calc(var(--space-xxxl) + env(safe-area-inset-bottom))' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--layout-block)' }}>
           <div className="row row--between"><span className="t-title2">오늘 만난 비서</span><span className="t-caption c-gray500">12명</span></div>
           <div style={{ display: 'flex', alignItems: 'flex-start' }}>
@@ -47,7 +51,7 @@ export function Home({ assistant, chat, onCandidates }: { assistant: Assistant; 
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--layout-block)', flex: 1, minHeight: 0 }}>
           <div className="row row--between"><span className="t-title2">실시간 대화</span><Tag>LIVE</Tag></div>
-          <div className="card" style={{ gap: 'var(--layout-label)', flex: '0 1 378px', minHeight: 0, overflowY: 'auto' }}>
+          <div className="card" style={{ gap: 14, flex: '0 1 292px', minHeight: 0, overflowY: 'auto' }}>
             <span className="t-caption c-gray500">{assistant.name} × 토토</span>
             {chat.slice(0, shown).map((m, i) => {
               const me = m.from === 'me'
@@ -78,51 +82,52 @@ export function Home({ assistant, chat, onCandidates }: { assistant: Assistant; 
   )
 }
 
-// M2 애인 후보 세 명: 한 장씩 옆으로 넘겨요
-export function Candidates({ assistant, candidates, onBack, onPick, onMore, loading }: { assistant: Assistant; candidates: Candidate[]; onBack: () => void; onPick: (c: Candidate) => void; onMore?: () => void; loading: boolean }) {
+// M2 애인 후보 세 명: 300 카드를 옆으로 넘기고, 다음 카드가 살짝 보여요
+export function Candidates({ assistant, candidates, onBack, onPick, loading }: { assistant: Assistant; candidates: Candidate[]; onBack: () => void; onPick: (c: Candidate) => void; onMore?: () => void; loading: boolean }) {
   const [sel, setSel] = useState(0)
   const track = useRef<HTMLDivElement>(null)
-  const step = () => (track.current ? track.current.clientWidth - 40 + 20 : 370)
+  const STEP = 312
   const onScroll = () => {
     const el = track.current; if (!el) return
-    const i = Math.round(el.scrollLeft / step()); if (i !== sel) setSel(Math.max(0, Math.min(candidates.length - 1, i)))
+    const i = Math.max(0, Math.min(candidates.length - 1, Math.round(el.scrollLeft / STEP))); if (i !== sel) setSel(i)
   }
-  const goTo = (i: number) => { setSel(i); track.current?.scrollTo({ left: i * step(), behavior: 'smooth' }) }
+  const goTo = (i: number) => { setSel(i); track.current?.scrollTo({ left: i * STEP, behavior: 'smooth' }) }
   const cur = candidates[sel]
   return (
     <section className="screen">
       <TopBar title="애인 후보" onBack={onBack} />
-      <div className="body">
-        <SpeechBubble color={assistant.color}>주인님! 제가 세 명의 애인 후보를 데리고 왔어요!</SpeechBubble>
+      <div className="body" style={{ paddingTop: 32 }}>
         <Heading title="한 분을 골라 주세요" sub="고른 분과 제가 먼저 데이트해 볼게요!" />
       </div>
       <div ref={track} onScroll={onScroll}
-        style={{ display: 'flex', gap: 'var(--layout-gutter)', overflowX: 'auto', scrollSnapType: 'x mandatory', padding: 'var(--layout-group) var(--layout-gutter) 0', scrollPaddingLeft: 'var(--layout-gutter)', scrollbarWidth: 'none', flex: 'none' }}>
-        {candidates.map((c, i) => {
-          const on = i === sel
-          return (
-            <div key={c.id} onClick={() => goTo(i)} className="card"
-              style={{ flex: '0 0 100%', scrollSnapAlign: 'start', cursor: 'pointer', border: `2px solid ${on ? 'var(--red-500)' : 'var(--gray-200)'}` }}>
-              <img src={snowImg(c.color)} alt="" style={{ width: '100%', height: 170, objectFit: 'contain', background: 'var(--white)', borderRadius: 'var(--radius-md)' }} />
-              <div className="row row--between">
-                <div className="stack">
-                  <span className="t-title2">{CHARACTERS[c.color].keyword} 눈사람의 주인</span>
-                  <span className="t-caption c-gray500">비서 {c.assistantName} · 케미 {c.chemistry}</span>
-                </div>
-                <span className="t-label" style={{ width: 36, height: 36, flex: 'none', borderRadius: '50%', display: 'grid', placeItems: 'center', background: on ? 'var(--red-500)' : 'var(--gray-100)', color: on ? 'var(--white)' : 'var(--gray-500)' }}>✓</span>
+        style={{ display: 'flex', gap: 12, overflowX: 'auto', scrollSnapType: 'x mandatory', padding: '24px 20px 0', scrollPaddingLeft: 20, scrollbarWidth: 'none', flex: 'none' }}>
+        {candidates.map((c, i) => (
+          <div key={c.id} onClick={() => goTo(i)}
+            style={{ flex: '0 0 300px', scrollSnapAlign: 'start', cursor: 'pointer', background: 'var(--white)', border: '1px solid var(--gray-200)', borderRadius: 'var(--radius-lg)', overflow: 'hidden' }}>
+            <div style={{ position: 'relative', height: 196 }}>
+              <div className="crop" style={{ position: 'absolute', left: 78, top: 18, width: 142, height: 178 }}>
+                <img src={snowImg(c.color)} alt="" style={{ width: '193.55%', height: '154.93%', left: '-41.44%', top: '-4.66%' }} />
               </div>
-              <div style={{ display: 'flex', flexWrap: 'wrap' }}>{c.tags.map((t) => <Tag key={t}>{t}</Tag>)}</div>
-              <span className="t-body c-gray700">“{c.comment}”</span>
+              <span className="t-label" style={{ position: 'absolute', left: 16, top: 16, padding: '6px 10px', borderRadius: 'var(--radius-pill)', background: 'rgba(255, 179, 184, 0.6)' }}>케미 {c.chemistry}%</span>
             </div>
-          )
-        })}
+            <div style={{ borderTop: '1px solid var(--gray-100)', padding: 20, display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <div className="stack">
+                <span className="t-title1">{c.assistantName}의 주인</span>
+                <span className="t-caption c-gray500">{CHARACTERS[c.color].keyword} 눈사람의 주인</span>
+              </div>
+              <div style={{ background: 'var(--red-50)', borderRadius: 12, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 4 }}>
+                <span className="t-caption c-red">{assistant.name}의 한마디</span>
+                <span className="t-body-strong">{c.comment}</span>
+              </div>
+            </div>
+          </div>
+        ))}
+        <span style={{ flex: '0 0 8px' }} />
       </div>
       <div className="dots" style={{ paddingTop: 16 }}>
         {candidates.map((c, i) => <button key={c.id} aria-label={`${i + 1}번째 후보`} onClick={() => goTo(i)} className={`dots__dot${i === sel ? ' dots__dot--on' : ''}`} />)}
       </div>
-      {cur && (
-        <Bottom point={loading ? `${cur.assistantName}와 데이트 다녀오는 중…` : `${cur.assistantName}의 주인과 데이트해 봐`} onPoint={() => onPick(cur)} disabled={loading} text="다 마음에 안들어" onText={onMore} />
-      )}
+      {cur && <Bottom point={loading ? `${cur.assistantName}와 데이트 다녀오는 중…` : '다음'} onPoint={() => onPick(cur)} disabled={loading} />}
     </section>
   )
 }

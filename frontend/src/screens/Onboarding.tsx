@@ -1,25 +1,27 @@
 import { useState } from 'react'
-import { Bottom, Heading, HeroGlow, HeroHeading, SmallButton, Snowfall, SpeechBubble, TopBar } from '../components/ui'
-import { CHARACTERS, PROMPT, greeting, snowImg } from '../data/characters'
+import { Bottom, Heading, SmallButton, Snowfall, SpeechBubble, TopBar } from '../components/ui'
+import { CHARACTERS, PROMPT, snowImg } from '../data/characters'
 import type { Assistant, Trait } from '../data/types'
 
-// O1 비서 인사
+// O1 비서 인사: 벽난로 방 그림 위로 빨간 빛이 번져요
 export function Intro({ onNext }: { onNext: () => void }) {
   return (
     <section className="screen">
-      <HeroGlow />
+      <div className="hero-bg" aria-hidden>
+        <img src="/hero/intro-room.png" alt="" style={{ position: 'absolute', left: '50%', top: 88, width: 'max(428px, 114%)', height: 804, transform: 'translateX(-50%)', objectFit: 'cover', maxWidth: 'none' }} />
+        <img className="hero-bg__glow hero-bg__glow--outer" src="/hero/glow-outer.svg" alt="" />
+        <img className="hero-bg__glow hero-bg__glow--inner" src="/hero/glow-inner.svg" alt="" />
+        <img src="/hero/intro-snowman.png" alt="" width={270} height={362} style={{ position: 'absolute', left: 'calc(50% - 149.5px)', top: 228, width: 270, height: 362, objectFit: 'cover', maxWidth: 'none' }} />
+      </div>
       <Snowfall />
-      <div className="body body--grow body--hero" style={{ gap: 0 }}>
-        <HeroHeading eyebrow="나의 크리스마스 비서" eyebrowColor="rgba(255, 255, 255, 0.85)" title={'올해도 혼자\n보내시려구요?'} />
-        <span className="t-body-strong c-red" style={{ alignSelf: 'flex-start', marginTop: 12, background: 'var(--white)', padding: '9px 16px', borderRadius: '20px 20px 20px 6px' }}>
+      <div className="body body--grow" style={{ paddingTop: 54, gap: 12 }}>
+        <div className="heading" style={{ gap: 6 }}>
+          <p className="t-label" style={{ color: 'rgba(255, 255, 255, 0.85)' }}>나의 크리스마스 비서</p>
+          <h2 className="t-display c-white">올해도 혼자<br />보내시려구요?</h2>
+        </div>
+        <span className="t-body-strong c-red" style={{ alignSelf: 'flex-start', background: 'var(--white)', padding: '9px 16px', borderRadius: '20px 20px 20px 6px' }}>
           저는 주인님을 그렇게 둘 순 없어요!
         </span>
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, marginTop: 40 }}>
-          <img src="/hero/hero-snowman.png" alt="빨간 모자를 쓴 눈사람 비서" width={300} height={300} style={{ objectFit: 'contain' }} />
-          <p className="t-body center" style={{ color: 'var(--ink-soft)' }}>
-            크리스마스까지 제가 먼저 다른 비서들을 만나서<br />주인님과 잘 맞는 사람을 찾아올게요.
-          </p>
-        </div>
       </div>
       <Bottom point="좋아, 날 도와줘" onPoint={onNext} />
     </section>
@@ -33,15 +35,14 @@ export function PromptCopy({ onBack, onNext, toast }: { onBack: () => void; onNe
   }
   return (
     <section className="screen">
-      <TopBar title="AI 비서 만들기" onBack={onBack} right="1/5" />
+      <TopBar title="AI 비서 만들기" onBack={onBack} />
       <div className="body body--grow">
-        <SpeechBubble color="red">평소 쓰는 AI한테 이 문장을 보내 주세요!</SpeechBubble>
         <Heading title="나에 대해 알려주세요" sub="ChatGPT, Claude, Gemini 어디든 괜찮아요." />
         <div className="card" style={{ minHeight: 0, flexShrink: 1 }}>
           <div className="row row--between">
             <div className="stack">
               <span className="t-title2">내 소개 프롬프트</span>
-              <span className="t-caption c-gray500">8개 항목 · 개인정보는 빼고</span>
+              <span className="t-caption c-gray500">8개 항목</span>
             </div>
             <SmallButton red onClick={copy}>복사</SmallButton>
           </div>
@@ -59,11 +60,10 @@ export function Paste({ onBack, onSubmit, loading }: { onBack: () => void; onSub
   const [text, setText] = useState('')
   return (
     <section className="screen">
-      <TopBar title="붙여넣기" onBack={onBack} right="2/5" />
+      <TopBar title="붙여넣기" onBack={onBack} />
       <div className="body body--grow">
-        <SpeechBubble color="red">AI가 써 준 답을 여기에 붙여 주세요!</SpeechBubble>
         <Heading title="AI의 답을 붙여 넣어 주세요" sub="실명이나 연락처가 섞여 있으면 비서가 빼고 기억해요." />
-        <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--layout-label)', flex: 1, minHeight: 0 }}>
+        <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--layout-label)', flex: '0 1 331px', minHeight: 0 }}>
           <span className="t-label c-gray700">붙여넣기</span>
           <textarea
             className="textarea t-body"
@@ -78,32 +78,35 @@ export function Paste({ onBack, onSubmit, loading }: { onBack: () => void; onSub
   )
 }
 
-// O4 내 비서가 본 나
+// O4 내 비서가 본 나: 줄 목록, 연필로 고치고 빈 칸은 「채우기」
 export function ProfileReview({ assistant, onBack, onNext }: { assistant: Assistant; onBack: () => void; onNext: (traits: Trait[]) => void }) {
   const [traits, setTraits] = useState<Trait[]>(assistant.traits)
   const [editing, setEditing] = useState<number | null>(null)
   const update = (i: number, value: string) => setTraits((t) => t.map((x, j) => (j === i ? { ...x, value } : x)))
   return (
     <section className="screen">
-      <TopBar title="내 비서가 본 나" onBack={onBack} right="3/5" />
+      <TopBar title="내 비서가 본 나" onBack={onBack} />
       <div className="body body--grow">
-        <SpeechBubble color="red">틀린 건 고치고, 빈 건 채워 주세요!</SpeechBubble>
         <Heading title="제가 본 주인님은 이래요" sub="항목을 눌러 언제든 고칠 수 있어요." />
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--layout-item)', overflowY: 'auto', minHeight: 0, flexShrink: 1 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', overflowY: 'auto', minHeight: 0, flexShrink: 1 }}>
           {traits.map((t, i) => {
             const empty = !t.value
             return (
-              <div key={t.label} className="card card--md" style={{ flexDirection: 'row', alignItems: 'center', gap: 0, ...(empty ? { background: 'var(--red-50)', border: '1px dashed var(--red-500)' } : {}) }}>
-                <div className="stack grow">
+              <div key={t.label} className="trait" onClick={() => setEditing(i)} style={{ cursor: 'pointer' }}>
+                <div className="grow" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                   <span className="t-caption c-gray500">{t.label}</span>
                   {editing === i ? (
                     <input autoFocus className="t-body-strong" value={t.value} onChange={(e) => update(i, e.target.value)} onBlur={() => setEditing(null)}
                       style={{ border: 0, outline: 0, padding: 0, background: 'transparent', color: 'var(--gray-900)' }} placeholder="여기에 적어 주세요" />
+                  ) : empty ? (
+                    <span className="t-body c-gray500">아직 잘 모르겠어요.<br />알려 주시면 데이트 짤 때 써요.</span>
                   ) : (
-                    <span className="t-body-strong">{t.value || '비서가 아직 잘 모르겠대요'}</span>
+                    <span className="t-body-strong">{t.value}</span>
                   )}
                 </div>
-                <SmallButton red={empty} onClick={() => setEditing(i)}>{empty ? '채우기' : '수정'}</SmallButton>
+                {empty && editing !== i
+                  ? <span className="pill-fill t-label">채우기</span>
+                  : <img src="/edit.svg" width={18} height={18} alt="고치기" style={{ flex: 'none' }} />}
               </div>
             )
           })}
@@ -114,35 +117,31 @@ export function ProfileReview({ assistant, onBack, onNext }: { assistant: Assist
   )
 }
 
-// O4-1 내 눈사람 탄생: 밤 마을 배경 위에 눈사람이 가슴께까지 보여요
+// O4-1 내 눈사람 탄생: 분홍 하트 빛 앞에 눈사람이 가슴께까지 보여요
 export function SnowmanBorn({ assistant, onNext }: { assistant: Assistant; onNext: () => void }) {
   const kw = `${CHARACTERS[assistant.color].keyword} 눈사람`
-  const [before, after] = greeting(assistant.color).split(kw)
   return (
     <section className="screen">
       <div className="hero-bg" aria-hidden>
-        <img className="hero-bg__town" src="/hero/born-night-bg.png" alt="" style={{ opacity: 1 }} />
+        <img className="heart-draw" src="/hero/born-heart.png" alt="" style={{ position: 'absolute', left: 'calc(50% + 7px)', top: 212, width: 469, height: 442, transform: 'translateX(-50%)', objectFit: 'cover', maxWidth: 'none' }} />
       </div>
-      <div className="body body--grow body--hero" style={{ gap: 0 }}>
-        <div className="heading" style={{ color: 'var(--gray-100)' }}>
+      <div className="body body--grow" style={{ paddingTop: 72, gap: 0 }}>
+        <div className="heading c-gray700">
           <p className="t-label">AI 산타가 주인님 닮은 비서를 만들었어요</p>
-          <h2 className="t-display" style={{ whiteSpace: 'pre-line' }}>{`${kw}이\n태어났어요!`}</h2>
+          <h2 className="t-display">{kw}이<br />태어났어요!</h2>
         </div>
-        <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', marginTop: 58 }}>
-          <p className="t-body-strong center">
-            {before.trim()}<br /><span className="c-red">{kw}</span>{after}
-          </p>
-          <div style={{ width: 319, height: 226, overflow: 'hidden', flex: 'none' }}>
-            <img src={snowImg(assistant.color)} alt={kw} width={319} height={319} style={{ width: 319, height: 319, maxWidth: 'none', objectFit: 'contain' }} />
+        <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', marginTop: 50 }}>
+          <div className="crop" style={{ width: 226, height: 268 }}>
+            <img src={snowImg(assistant.color)} alt={kw} style={{ width: '167.89%', height: '141.11%', left: '-33.95%', top: 0 }} />
           </div>
           <span className="tag t-caption" style={{ position: 'absolute', right: 17, top: 258, zIndex: 2 }}>{kw}</span>
-          <div className="card" style={{ gap: 'var(--layout-text)', width: '100%' }}>
+          <div className="card" style={{ gap: 'var(--layout-text)', width: '100%', boxShadow: '2px 2px 4px rgba(0, 0, 0, 0.06)' }}>
             <span className="t-label c-red">산타가 본 주인님</span>
             <span className="t-body c-gray700">{assistant.reason}</span>
           </div>
         </div>
       </div>
-      <Bottom point="좋아, 날 도와줘" onPoint={onNext} />
+      <Bottom point="다음" onPoint={onNext} />
     </section>
   )
 }
@@ -157,11 +156,13 @@ export function HowItWorks({ assistant, onBack, onNext }: { assistant: Assistant
   ]
   return (
     <section className="screen">
-      <TopBar title="진행 방식" onBack={onBack} right="5/5" />
-      <div className="body body--grow">
-        <SpeechBubble color={assistant.color}>좋아요! 이제부터 제가 이렇게 움직일게요.</SpeechBubble>
-        <Heading title="크리스마스까지 이렇게 진행돼요" sub="내 정보는 상대 비서에게 그대로 넘기지 않아요." />
-        <div className="card" style={{ border: 0, boxShadow: 'var(--shadow-card)', padding: 20, gap: 0, minHeight: 412 }}>
+      <TopBar title="진행 방식" onBack={onBack} />
+      <div className="body body--grow" style={{ paddingTop: 29 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <SpeechBubble color={assistant.color}>크리스마스까지 이렇게 진행돼요!</SpeechBubble>
+          <p className="t-body c-gray500">내 정보는 상대 비서에게 그대로 넘기지 않아요.</p>
+        </div>
+        <div className="card" style={{ border: 0, boxShadow: 'var(--shadow-card)', padding: 20, gap: 0 }}>
           {steps.map(([k, v], i) => (
             <div key={k} style={{ display: 'flex', gap: 16, alignItems: 'flex-start' }}>
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flex: 'none' }}>
@@ -176,7 +177,7 @@ export function HowItWorks({ assistant, onBack, onNext }: { assistant: Assistant
           ))}
         </div>
       </div>
-      <Bottom point="시작하기" onPoint={onNext} />
+      <Bottom point="다음" onPoint={onNext} />
     </section>
   )
 }

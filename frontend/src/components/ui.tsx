@@ -93,9 +93,9 @@ const FLAKES: [left: number, size: 18 | 12, duration: number, delay: number, dri
   [20, 12, 9, -5, 14], [360, 18, 15, -12, -18], [110, 18, 13, -1, 16], [265, 12, 10, -8, -8],
 ]
 
-export function Snowfall() {
+export function Snowfall({ fall }: { fall?: number } = {}) {
   return (
-    <div className="snowfall" aria-hidden>
+    <div className="snowfall" aria-hidden style={fall ? { ['--fall' as string]: `${fall}px` } : undefined}>
       {FLAKES.map(([left, size, dur, delay, drift], i) => (
         <img key={i} className="snowfall__flake" src={size === 18 ? '/hero/snow-lg.svg' : '/hero/snow-sm.svg'} width={size} height={size} alt=""
           style={{ left: `${(left / 390) * 100}%`, animationDuration: `${dur}s`, animationDelay: `${delay}s`, ['--drift' as string]: `${drift}px`, ['--still-top' as string]: `${((i * 7) % 40) + 5}%` }} />
