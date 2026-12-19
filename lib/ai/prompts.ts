@@ -1,5 +1,5 @@
 /** LLM 프롬프트 모음. 모든 응답은 JSON 객체 하나로만 받는다. */
-import { visibleOnly, type DateSummary, type Persona } from './types.js';
+import { visibleOnly, type DateSummary, type Persona, type SceneName } from './types.js';
 import { SCENE_NAMES, SCENE_PLACES } from './fallbacks.js';
 
 const COMMON_RULES = `규칙:
@@ -83,6 +83,21 @@ export function chatUser(me: Persona, partner: Persona): string {
 
 // ---------- 7번: 크리스마스 데이트 ----------
 
+/**
+ * 장소별 설렘·위기 아이디어 (참고용). 위기는 어떤 프로필 차이에서 나오기 쉬운지 괄호로 적었다.
+ * AI 가 매번 추위 위기만 반복하지 않고, 고른 장소다운 일이 일어나게 하려는 것.
+ */
+const SCENE_IDEAS: Partial<Record<SceneName, string>> = {
+  tree: '설렘: 둘 다 같은 색 목도리를 하고 옴 / 위기: 인증샷 100장파 vs 눈으로 보는 파 (사진·기록 취향)',
+  market: '설렘: 서로 닮은 오너먼트를 골라 줌 / 위기: 다 사고 싶은 쪽 vs 구경만 하는 쪽, 실내파가 추위에 지침 (소비 습관, 실내·야외)',
+  bungeoppang: '설렘: 마지막 한 마리를 반으로 나눔 / 위기: 팥 vs 슈크림, 머리부터 vs 꼬리부터 (음식 취향)',
+  rink: '설렘: 서로 "할 수 있다!" 응원하며 천천히 한 바퀴 / 위기: 빨리 타고 싶은 활동파 vs 무서워하는 쪽 (주말 보내는 법)',
+  carousel: '설렘: 서로에게 어울리는 말을 골라 줌 / 위기: "이 나이에?" 부끄러운 쪽 vs 신난 쪽 (말투·성격)',
+  dinner: '설렘: 메뉴 고르는 기준이 똑같음 / 위기: 웨이팅 기다리기 vs 다른 데 가기, 예약한 계획형 vs 즉흥형 (연애 가치관)',
+  walk: '설렘: 나란히 찍힌 발자국, 작은 눈사람을 같이 만듦 / 위기: 연락 빈도 얘기를 하다 생긴 온도 차 (연락 스타일)',
+  bridge: '설렘: 야경을 보며 "다음엔 주인님들이 여기 오면 좋겠다" / 위기 없음 (좋게 마무리하는 장소)',
+};
+
 export const DATE_SYSTEM = `두 "눈사람" a 와 b 가 주인 대신 크리스마스 데이트를 미리 다녀온다. 데이트는 다섯 장면으로 이루어진다.
 고를 수 있는 장소 (scene 값: 설명):
 ${SCENE_NAMES.map((n) => `- ${n}: ${SCENE_PLACES[n]}`).join('\n')}
@@ -92,6 +107,10 @@ ${SCENE_NAMES.map((n) => `- ${n}: ${SCENE_PLACES[n]}`).join('\n')}
 - 마지막 장면은 walk(눈길 산책) 또는 bridge(전망대·다리 야경)로 마무리한다.
 - 가운데 세 장면은 두 사람의 관심사·주말 보내는 법·크리스마스 소원에 맞춰 고른다.
   예: 활동적이면 rink, 먹는 걸 좋아하면 bungeoppang·dinner, 아기자기한 걸 좋아하면 carousel·market.
+
+장소별 아이디어 (참고용. 그대로 베끼지 말고 두 사람 프로필에 맞는 것만 쓴다):
+${Object.entries(SCENE_IDEAS).map(([n, idea]) => `- ${n}: ${idea}`).join('\n')}
+- 위기는 고른 장소다운 일로 만든다. 장소와 상관없이 추위·날씨 위기만 반복하지 않는다.
 이 데이트의 핵심은 "위기"다. 두 사람이 위기에 어떻게 대처하는지로 궁합이 드러난다.
 
 출력 형식:
