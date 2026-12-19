@@ -147,3 +147,7 @@ p, h1, h2 { margin: 0; }
 }
 @keyframes heart-draw { from { --heart-a: 0deg; } to { --heart-a: 384deg; } }
 @media (prefers-reduced-motion: reduce) { .heart-draw { animation: none; -webkit-mask-image: none; mask-image: none; } }
+
+/* 첫 화면: 방 그림과 눈사람을 시안의 375 무대에 함께 붙여 화면 폭이 달라도 어긋나지 않게 */
+.screen > .intro-stage, .hero-bg .intro-stage { position: absolute; top: 0; left: 50%; width: 375px; height: 100%; transform: translateX(-50%); pointer-events: none; }
+.intro-stage > img { position: absolute; max-width: none; object-fit: cover; }

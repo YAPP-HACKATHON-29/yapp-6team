@@ -133,7 +133,7 @@ export function Candidates({ assistant, candidates, onBack, onPick, loading }: {
 }
 
 // M3 데이트 결과: 빨간 머리에 두 눈사람과 케미, 아래는 하이라이트와 다시 보기
-export function DateResultScreen({ assistant, result, onBack, onWatch }: { assistant: Assistant; result: DateResult; onBack: () => void; onWatch: () => void; onRetry: () => void }) {
+export function DateResultScreen({ assistant, result, onBack, onRetry, onSend }: { assistant: Assistant; result: DateResult; onBack: () => void; onWatch?: () => void; onRetry: () => void; onSend: () => void }) {
   const moments = result.scenes.filter((s) => s.mood !== 'calm')
   return (
     <section className="screen screen--flush">
@@ -160,13 +160,13 @@ export function DateResultScreen({ assistant, result, onBack, onWatch }: { assis
           <h2 className="t-display c-white">케미 {result.chemistry}점,<br />꽤 잘 맞았어요</h2>
         </div>
       </header>
-      <div className="body body--grow" style={{ padding: '24px 20px calc(var(--space-xxxl) + env(safe-area-inset-bottom))', gap: 16, overflowY: 'auto' }}>
+      <div className="body body--grow" style={{ padding: '24px 20px 0', gap: 16 }}>
         <span className="t-title2">데이트 하이라이트</span>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, overflowY: 'auto', minHeight: 0, paddingBottom: 24, WebkitMaskImage: 'linear-gradient(to bottom, #000 calc(100% - 56px), transparent)', maskImage: 'linear-gradient(to bottom, #000 calc(100% - 56px), transparent)' }}>
           {moments.map((m, i) => {
             const heart = m.mood === 'heart'
             return (
-              <div key={i} style={{ display: 'flex', gap: 12, alignItems: 'flex-start', padding: '14px 16px', borderRadius: 16, background: heart ? 'var(--red-50)' : 'var(--gray-50)' }}>
+              <div key={i} style={{ display: 'flex', gap: 12, alignItems: 'flex-start', padding: '14px 16px', borderRadius: 16, background: heart ? 'var(--red-50)' : 'var(--gray-50)', flex: 'none' }}>
                 <span className="t-caption c-white" style={{ padding: '3px 8px', borderRadius: 'var(--radius-pill)', background: heart ? 'var(--red-500)' : 'var(--gray-700)', flex: 'none' }}>{heart ? '설렘' : '위기'}</span>
                 <div className="stack grow">
                   <span className="t-body-strong">{m.event}</span>
@@ -176,14 +176,8 @@ export function DateResultScreen({ assistant, result, onBack, onWatch }: { assis
             )
           })}
         </div>
-        <button onClick={onWatch} style={{ display: 'flex', gap: 12, alignItems: 'center', padding: '12px 16px 12px 12px', borderRadius: 16, background: 'var(--gray-900)', textAlign: 'left', flex: 'none' }}>
-          <span style={{ width: 40, height: 40, borderRadius: 20, background: 'var(--red-500)', display: 'grid', placeItems: 'center', flex: 'none' }}><img src="/play.svg" width={20} height={20} alt="" /></span>
-          <span className="stack grow c-white">
-            <span className="t-body-strong">데이트 다시 보기</span>
-            <span className="t-caption" style={{ opacity: 0.6 }}>30초 애니메이션</span>
-          </span>
-        </button>
       </div>
+      <Bottom point={`${result.candidate.assistantName}의 주인에게 마음 보내기`} onPoint={onSend} text="다른 후보를 찾아볼래요" onText={onRetry} />
     </section>
   )
 }

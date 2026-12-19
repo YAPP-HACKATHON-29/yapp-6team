@@ -47,7 +47,7 @@ export default function App() {
         <Candidates assistant={assistant} candidates={candidates} onBack={() => go('home')} onPick={onPick} loading={loading} />
       )}
       {step === 'result' && assistant && result && (
-        <DateResultScreen assistant={assistant} result={result} onBack={() => go('candidates')} onWatch={() => go('watch')} onRetry={() => go('candidates')} />
+        <DateResultScreen assistant={assistant} result={result} onBack={() => go('candidates')} onWatch={() => go('watch')} onRetry={() => go('candidates')} onSend={() => toast('마음을 보냈어요! 상대도 OK하면 대화방이 열려요')} />
       )}
       {step === 'watch' && assistant && result && <DateWatch assistant={assistant} result={result} onDone={() => go('result')} />}
       {toastMsg && <div className="toast t-label">{toastMsg}</div>}

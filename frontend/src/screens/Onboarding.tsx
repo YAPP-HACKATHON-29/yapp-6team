@@ -8,11 +8,11 @@ export function Intro({ onNext }: { onNext: () => void }) {
   return (
     <section className="screen">
       <div className="hero-bg" aria-hidden>
-        <img src="/hero/intro-room.png" alt="" style={{ position: 'absolute', left: '50%', top: 88, width: 'max(428px, 114%)', height: 804, transform: 'translateX(-50%)', objectFit: 'cover', maxWidth: 'none' }} />
+        <div className="intro-stage"><img src="/hero/intro-room.png" alt="" style={{ left: -28, top: 88, width: 431, height: 804 }} /></div>
         <img className="hero-bg__glow hero-bg__glow--outer" src="/hero/glow-outer.svg" alt="" />
         <img className="hero-bg__glow hero-bg__glow--inner" src="/hero/glow-inner.svg" alt="" />
-        <img src="/hero/intro-snowman.png" alt="" width={270} height={362} style={{ position: 'absolute', left: 'calc(50% - 149.5px)', top: 228, width: 270, height: 362, objectFit: 'cover', maxWidth: 'none' }} />
       </div>
+      <div className="intro-stage" aria-hidden style={{ zIndex: 2 }}><img src="/hero/intro-snowman.png" alt="" style={{ left: 38, top: 228, width: 270, height: 362 }} /></div>
       <Snowfall />
       <div className="body body--grow" style={{ paddingTop: 54, gap: 12 }}>
         <div className="heading" style={{ gap: 6 }}>
