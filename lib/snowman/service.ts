@@ -135,7 +135,7 @@ export async function findCandidates(id: string, token: string | null): Promise<
   const others = (await listOthers(me.id)).filter((o) => canMatch(me, o));
   const todays = others.filter((o) => !o.is_demo && o.created_at >= startOfToday);
   const demos = others.filter((o) => o.is_demo);
-  const picked = [...todays, ...demos].slice(0, 3);
+  const picked = uniqueByLook([...todays, ...demos]).slice(0, 3);
 
   const myPersona = toPersona(me.persona);
   const ai = getAiService();
@@ -162,6 +162,17 @@ export async function findCandidates(id: string, token: string | null): Promise<
 
 type Matchable = Pick<SnowmanRow, 'gender' | 'target_gender'>;
 const wants = (from: Matchable, to: Matchable) => from.target_gender === 'ANY' || from.target_gender === to.gender;
+/** 닉네임과 색이 같으면 같은 사람으로 보고 한 번만 (다시 만든 눈사람이 후보로 겹치지 않게). 앞쪽(최신)을 남긴다. */
+function uniqueByLook(rows: SnowmanRow[]): SnowmanRow[] {
+  const seen = new Set<string>();
+  return rows.filter((r) => {
+    const key = `${r.nickname.trim()}|${toPersona(r.persona).color}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 export const canMatch = (a: Matchable, b: Matchable) => wants(a, b) && wants(b, a);
 
 async function mustFind(id: string): Promise<SnowmanRow> {

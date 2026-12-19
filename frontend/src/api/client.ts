@@ -218,8 +218,14 @@ function rememberDate(c: Candidate): void {
 export async function getMetAssistants(): Promise<MetAssistant[]> {
   if (useMock) return (await mockCandidates()).map((c) => ({ id: c.id, name: c.assistantName, color: c.color }))
   const talked = (await getCandidates()).map((c) => ({ id: c.id, name: c.assistantName, color: c.color }))
-  const dated = datedPartners().filter((d) => !talked.some((t) => t.id === d.id))
-  return [...talked, ...dated]
+  // 같은 id, 또는 이름·색이 같은 눈사람(다시 만든 눈사람)은 한 번만
+  const seen = new Set<string>()
+  return [...talked, ...datedPartners()].filter((m) => {
+    const keys = [`id:${m.id}`, `look:${m.name}|${m.color}`]
+    if (keys.some((k) => seen.has(k))) return false
+    keys.forEach((k) => seen.add(k))
+    return true
+  })
 }
 
 /** 4번 GET /api/snowmen/{id}: 이 기기에 저장된 내 눈사람 (로그인 후 이어 보기) */

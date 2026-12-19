@@ -44,10 +44,11 @@ export function Home({ assistant, chat, met = [], onCandidates }: { assistant: A
       <div className="body body--grow" style={{ paddingTop: 19, paddingBottom: 'calc(var(--space-xxxl) + env(safe-area-inset-bottom))' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--layout-block)' }}>
           <div className="row row--between"><span className="t-title2">오늘 만난 비서</span><span className="t-caption c-gray500">{met.length}명</span></div>
-          <div style={{ display: 'flex', alignItems: 'flex-start' }}>
-            {met.map(({ id, name: n, color: c }, i) => (
-              <div key={id} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 'var(--space-s)', marginRight: i < met.length - 1 ? -12 : 0, position: 'relative', zIndex: met.length - i }}>
-                <Avatar color={c} size={52} /><span className="t-caption c-gray700">{n}</span>
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, overflowX: 'auto' }}>
+            {met.map(({ id, name: n, color: c }) => (
+              <div key={id} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 'var(--space-s)', width: 64, flex: 'none' }}>
+                <Avatar color={c} size={52} />
+                <span className="t-caption c-gray700" title={n} style={{ width: '100%', textAlign: 'center', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontSize: 11 }}>{n}</span>
               </div>
             ))}
           </div>
