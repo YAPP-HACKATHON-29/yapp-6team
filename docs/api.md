@@ -19,7 +19,7 @@
 
 | # | 메서드 | 경로 | 하는 일 | 토큰 | 파일 |
 | --- | --- | --- | --- | --- | --- |
-| 2 | GET | `/api/prompt` | 복사용 프롬프트와 질문 5개 | | `api/prompt.ts` |
+| 2 | GET | `/api/prompt` | (보류) 프론트가 `PROMPT` 상수(질문 8개)를 직접 씀 | | `api/prompt.ts` |
 | 3 | POST | `/api/snowmen` | 프로필로 눈사람 만들기 (AI) | | `api/snowmen/index.ts` |
 | 4 | GET | `/api/snowmen/{id}` | 눈사람 조회 | | `api/snowmen/[id].ts` |
 | 5 | PATCH | `/api/snowmen/{id}` | 요약 고치기, 숨길 항목 지정 | O | `api/snowmen/[id].ts` |
@@ -49,10 +49,15 @@
   "loveValue": "연락 자주 하는 것",
   "notMatch": "약속 자주 바꾸는 사람",
   "christmasWish": "따뜻한 데서 케이크 먹기",
+  "color": "yellow",
+  "reason": "새로운 걸 좋아하고 사람을 만나며 힘을 얻는 편이에요.",
   "hidden": [],
   "piiWarnings": ["전화번호"]
 }
 ```
+
+- `color`: 눈사람 색. `blue | yellow | pink | green | red | purple` 중 하나 (프론트 `CHARACTERS` 와 같음). AI가 성격에 맞게 고르고, 이상한 값이면 `red`
+- `reason`: "산타가 본 주인님". 색을 고른 이유 한 문장 (40자 이내)
 
 - `hidden` 에 든 필드는 AI 프롬프트에 넣지 않고, 남의 눈사람 조회 시 빈 값으로 응답
 - 프로필은 AI에 보내기 전에 정규식으로 전화번호·이메일을 지우고 `piiWarnings` 에 기록
@@ -64,7 +69,34 @@
 { "nickname": "귤까는눈사람", "gender": "F", "targetGender": "M", "profileText": "...", "answers": null }
 ```
 
-`profileText` 와 `answers`(문자열 5개) 중 하나만 온다. `answers` 면 질문과 합쳐 profileText처럼 처리한다.
+- `profileText` 는 프론트 `PROMPT` 에 대한 답("1. 한 줄 소개: ..." 형식). 20자 미만이면 400
+- `answers` 는 보류 (프론트에 질문 화면이 없음)
+- `nickname` 은 생략 가능. 생략하면 서버가 색 키워드로 짓는다 (예: `엔프피눈사람`)
+- `gender`, `targetGender`: (합의 필요) 프론트에 성별 입력이 아직 없다. 프론트에 선택을 추가하는 것을 권장. 어렵다면 생략 시 처리 방식을 정한다
+
+응답 (201):
+
+```json
+{
+  "id": "sm_a1b2c3d4",
+  "ownerToken": "2f6c...uuid",
+  "nickname": "엔프피눈사람",
+  "gender": "F",
+  "targetGender": "M",
+  "pairCode": "4821",
+  "persona": { "...": "Persona 전체" }
+}
+```
+
+`ownerToken` 은 이 응답에서 한 번만 준다. 4번 조회 응답은 같은 모양에서 `ownerToken` 만 빠지고, 남의 눈사람이면 persona의 숨긴 항목이 빈 값이다.
+
+## 5번 요청 (요약 고치기)
+
+```json
+{ "persona": { "oneLiner": "...", "interests": ["..."] }, "hidden": ["loveValue"] }
+```
+
+보낸 필드만 바꾼다. `color`, `reason`, `piiWarnings` 는 바꿀 수 없다. 응답은 4번과 같은 모양.
 
 ## 6번 응답 (후보)
 
@@ -75,6 +107,8 @@
       "partnerId": "sm_demo0003",
       "partnerNickname": "카페투어눈사람",
       "partnerOneLiner": "크리스마스 한정 메뉴는 다 먹어봐야 함",
+      "partnerColor": "green",
+      "tags": ["카페 투어", "디저트"],
       "lines": [ { "speaker": "me", "text": "혹시 귤 좋아하세요?" } ],
       "chemistry": 86,
       "comment": "귤 얘기로 10분 순삭"
@@ -85,6 +119,8 @@
 ```
 
 - `lines` 는 6줄, me/partner 번갈아. `chemistry` 0~100. 케미 높은 순으로 정렬
+- `tags` 는 상대의 공개된 `interests` 앞 2개
+- AI를 부르므로 한 번 받은 결과를 프론트가 재사용한다 (홈의 대화와 후보 화면이 같은 응답을 씀)
 - 후보: 자기 자신 제외, `canMatch` 만족, 오늘 만든 눈사람 먼저, 부족하면 시연용으로 채워 최대 3명
 - 자동으로 다음 단계로 넘어가지 않는다 (주인이 고른다)
 
@@ -114,10 +150,51 @@
 - `event` 는 `설렘`, `위기`, `null` 중 하나. 그 외 값은 null
 - `line` 은 40자 이내로 자름
 - 위기 장면이 최소 1개 있도록 프롬프트에 지시 (시연의 웃음 포인트)
+- (추가 예정, `lib/ai`) 장면마다 `desc`: 그 장면에서 일어난 일 한 문장 (30자 이내). 예: `"같은 오너먼트를 동시에 집었어요"`. 빠지면 기본 문장으로 채움. 필드가 늘어날 뿐이라 기존 코드는 그대로 동작한다
+
+7번 요청·응답 모양은 date 담당(yeonu)이 정한다. 프론트는 지금 `POST /api/dates { candidateId }` 를 부르고 있으니 맞춰야 한다.
 
 ## Greetings
 
 `{ "a": "첫인사 초안", "b": "첫인사 초안" }` — 데이트 summary의 설렘 포인트를 언급하는 한두 문장.
+
+## 프론트 연동 (`frontend/src/api/client.ts`)
+
+화면은 그대로 두고 `client.ts` 에서만 아래처럼 바꿔 쓴다.
+
+- **더미 데이터 스위치:** 프론트와 API가 같은 주소라 `BASE` 는 빈 값이 정상이다. `useMock = !BASE` 대신 `VITE_USE_MOCK === 'true'` 일 때만 더미 데이터를 쓴다
+- **id와 토큰:** 3번 응답의 `id`, `ownerToken` 을 `localStorage` 에 저장하고, 주인 전용 요청에 `X-Owner-Token` 헤더로 보낸다. `/me` 경로는 쓰지 않는다
+- **에러:** 응답 본문의 `message` 를 토스트에 그대로 보여 줘도 된다
+
+| 프론트 함수 | 부를 API | 바꿀 것 |
+| --- | --- | --- |
+| `createAssistant(profileText)` | 3번 `POST /api/snowmen` | `{ name: nickname, color: persona.color, reason: persona.reason, traits }` 로 바꿈 (traits는 아래 표) |
+| `saveTraits(assistant, traits)` | 5번 `PATCH /api/snowmen/{id}` | traits를 persona 필드로 되돌려 보냄 |
+| `getLiveChat()` | 6번 `POST /api/snowmen/{id}/candidates` | `recommendedId` 후보의 `lines` 를 `{ from: speaker === 'me' ? 'me' : 'other', text }` 로. 결과는 캐시해서 `getCandidates` 와 같이 씀 |
+| `getCandidates()` | (위 캐시) | `{ id: partnerId, assistantName: partnerNickname, color: partnerColor, chemistry, tags, comment }` |
+| `simulateDate(candidate)` | 7번 `POST /api/dates` | `chemistry`, `heart: summary.heart[0]`, `crisis: summary.crisis[0]`, scenes는 아래 표 |
+
+traits ↔ persona (프론트 `TRAIT_LABELS` 순서):
+
+| 라벨 | persona |
+| --- | --- |
+| 한 줄 소개 | `oneLiner` |
+| 요즘 빠져 있는 것 | `interests` (쉼표로 이음/나눔) |
+| 쉬는 날 보내는 법 | `weekend` |
+| 말투와 대화 스타일 | `talkStyle` |
+| 좋아하는 주제와 피하고 싶은 주제 | `likeTopics` + `avoidTopics` (`"음식, 여행 / 정치"` 처럼 `/` 로 구분) |
+| 연애할 때 중요하게 여기는 것 | `loveValue` |
+| 잘 안 맞는 사람 | `notMatch` |
+| 크리스마스 계획 | `christmasWish` |
+
+데이트 장면:
+
+| 백엔드 | 프론트 `DateScene` |
+| --- | --- |
+| `scene`: tree, cafe, market, dinner, walk | `scene`: 트리 앞에서 만남, 카페, 크리스마스 마켓, 저녁, 눈길 산책 |
+| `mood` > 0 / < 0 / 0 | `mood`: `heart` / `crisis` / `calm` |
+| `desc` | `event` |
+| `line` | `line` |
 
 ## 성별 매칭
 
