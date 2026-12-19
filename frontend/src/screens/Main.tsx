@@ -39,7 +39,7 @@ export function Home({ assistant, chat, met = [], alerts = 0, onCandidates, onNo
   const today = `${now.getMonth() + 1}월 ${now.getDate()}일 ${'일월화수목금토'[now.getDay()]}요일 · 크리스마스까지 ${dday}일`
   return (
     <section className="screen screen--flush">
-      <header style={{ position: 'relative', flex: 'none', overflow: 'hidden', background: 'var(--red-500)', borderRadius: '0 0 var(--radius-lg) var(--radius-lg)', padding: 'max(44px, env(safe-area-inset-top)) 0 28px' }}>
+      <header style={{ position: 'relative', flex: 'none', overflow: 'hidden', background: 'var(--red-500)', borderRadius: '0 0 var(--radius-lg) var(--radius-lg)', padding: 'max(12px, env(safe-area-inset-top)) 0 28px' }}>
         <div className="row row--between" style={{ padding: '6px 20px' }}>
           <h1 className="t-title2 c-white">눈사랑</h1>
           <button onClick={goNotices} aria-label={alerts > 0 ? `알림 ${alerts}개` : '알림'} style={{ position: 'relative', width: 24, height: 24 }}>
@@ -255,7 +255,7 @@ export function Candidates({ assistant, candidates, onBack, onPick, loading }: {
   return (
     <section className="screen">
       <TopBar title="애인 후보" onBack={onBack} />
-      <div className="body" style={{ paddingTop: 32 }}>
+      <div className="body" style={{ paddingTop: 16 }}>
         <Heading title="한 분을 골라 주세요" sub="고른 분과 제가 먼저 데이트해 볼게요!" />
       </div>
       <div ref={track} onScroll={onScroll}
@@ -301,7 +301,7 @@ export function DateResultScreen({ assistant, result, onBack, onRetry, onSend, t
   const copyId = async (id: string) => { try { await navigator.clipboard.writeText(id); toast('아이디를 복사했어요') } catch { toast('복사가 안 됐어요') } }
   return (
     <section className="screen screen--flush">
-      <header style={{ flex: 'none', background: 'var(--red-500)', borderRadius: '0 0 var(--radius-lg) var(--radius-lg)', paddingTop: 'max(44px, env(safe-area-inset-top))' }}>
+      <header style={{ flex: 'none', background: 'var(--red-500)', borderRadius: '0 0 var(--radius-lg) var(--radius-lg)', paddingTop: 'max(12px, env(safe-area-inset-top))' }}>
         <div className="topbar" style={{ color: 'var(--gray-100)' }}>
           <div className="topbar__side">
             <button className="topbar__back" aria-label="뒤로" onClick={onBack} style={{ color: 'inherit' }}>

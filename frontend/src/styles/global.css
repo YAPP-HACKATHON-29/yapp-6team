@@ -26,7 +26,7 @@ p, h1, h2 { margin: 0; }
 }
 
 /* 맨 위 44 는 휴대폰 상태 표시줄 자리 */
-.screen { position: relative; flex: 1; display: flex; flex-direction: column; height: 100dvh; min-height: 0; padding-top: max(44px, env(safe-area-inset-top)); overflow: hidden; }
+.screen { position: relative; flex: 1; display: flex; flex-direction: column; height: 100dvh; min-height: 0; padding-top: max(8px, env(safe-area-inset-top)); overflow: hidden; }
 .screen > * { position: relative; z-index: 1; }
 .screen--flush { padding-top: 0; }
 
@@ -61,7 +61,7 @@ p, h1, h2 { margin: 0; }
   padding: var(--layout-page-top) var(--layout-gutter) 0;
 }
 .body--grow { flex: 1; min-height: 0; }
-.body--hero { padding-top: 72px; }
+.body--hero { padding-top: 40px; }
 
 /* Bottom: 위 12, 바닥 32, 글자 버튼 48 + 큰 버튼 56 */
 .bottom {

@@ -27,7 +27,7 @@ export function Intro({ onNext }: { onNext: () => void }) {
       </div>
       <div className="intro-stage" aria-hidden style={{ zIndex: 2 }}><img src="/hero/intro-snowman-top.png" alt="" style={{ left: -26, top: 103, width: 428, height: 804 }} /></div>
       <Snowfall />
-      <div className="body body--grow" style={{ paddingTop: 54, gap: 12 }}>
+      <div className="body body--grow" style={{ paddingTop: 32, gap: 12 }}>
         <div className="heading" style={{ gap: 6 }}>
           <p className="t-label" style={{ color: 'rgba(255, 255, 255, 0.85)' }}>나의 크리스마스 비서</p>
           <h2 className="t-display c-white" aria-label={HEADLINE.replace('\n', ' ')}>
@@ -183,7 +183,7 @@ export function SnowmanBorn({ assistant, onNext }: { assistant: Assistant; onNex
           <HeartDraw />
         </div>
       </div>
-      <div className="body body--grow" style={{ paddingTop: 72, gap: 0 }}>
+      <div className="body body--grow" style={{ paddingTop: 40, gap: 0 }}>
         <div className="heading c-gray700">
           <p className="t-label">AI 산타가 주인님 닮은 비서를 만들었어요</p>
           <h2 className="t-display">{kw}이<br />태어났어요!</h2>
