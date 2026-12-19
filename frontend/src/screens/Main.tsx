@@ -185,6 +185,12 @@ export function DateResultScreen({ assistant, result, onBack, onRetry, onSend }:
 
 // 데이트 엿보기: 장면 5개를 3.5초씩 넘기며 두 눈사람이 다가가거나(설렘) 멀어져요(위기)
 const SCENE_MS = 3500
+// 장소별 배경: public/date/{키}.png 가 있으면 그걸, 없으면 마을 그림을 보여 줘요
+const SCENE_BG: Record<string, string> = {
+  '트리 앞에서 만남': 'tree', '카페': 'cafe', '크리스마스 마켓': 'market', '저녁': 'dinner', '눈길 산책': 'walk',
+  tree: 'tree', cafe: 'cafe', market: 'market', dinner: 'dinner', walk: 'walk',
+}
+const sceneBg = (scene: string) => `url(/date/${SCENE_BG[scene] ?? 'none'}.png), url(/hero/town-bg.png)`
 function gaugeAt(result: DateResult, i: number) {
   const n = result.scenes.length
   if (i >= n - 1) return result.chemistry
@@ -220,6 +226,7 @@ export function DateWatch({ assistant, result, onDone }: { assistant: Assistant;
           <div className="date-gauge__track"><div className="date-gauge__fill" style={{ width: `${score}%` }} /></div>
         </div>
         <div className="date-stage">
+          <div key={`bg${i}`} className="date-stage__bg" style={{ backgroundImage: sceneBg(s.scene) }} />
           <div className={`date-stage__tint date-stage__tint--heart${s.mood === 'heart' ? ' is-on' : ''}`} />
           <div className={`date-stage__tint date-stage__tint--crisis${s.mood === 'crisis' ? ' is-on' : ''}`} />
           <div className="date-stage__head" key={`h${i}`}>

@@ -2,13 +2,15 @@
 .date-gauge__track { height: 10px; border-radius: var(--radius-pill); background: var(--gray-100); overflow: hidden; }
 .date-gauge__fill { height: 100%; border-radius: inherit; background: var(--red-500); transition: width .9s cubic-bezier(.22, .61, .36, 1); }
 
-.date-stage { position: relative; flex: 1 1 380px; min-height: 300px; max-height: 420px; border-radius: 24px; overflow: hidden; background: #1c2340 url(/hero/town-bg.png) center 30% / cover; }
-.date-stage::before { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(20, 22, 40, .55) 0%, rgba(20, 22, 40, .05) 45%, rgba(20, 22, 40, .35) 100%); }
-.date-stage__tint { position: absolute; inset: 0; opacity: 0; transition: opacity .8s ease; pointer-events: none; }
+.date-stage { position: relative; flex: 1 1 380px; min-height: 300px; max-height: 420px; border-radius: 24px; overflow: hidden; background: #1c2340; }
+.date-stage__bg { position: absolute; inset: 0; background: center / cover no-repeat; animation: date-bg-in .8s ease both; }
+@keyframes date-bg-in { from { opacity: 0; transform: scale(1.04); } to { opacity: 1; transform: none; } }
+.date-stage::before { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, rgba(20, 22, 40, .55) 0%, rgba(20, 22, 40, .05) 45%, rgba(20, 22, 40, .35) 100%); }
+.date-stage__tint { position: absolute; inset: 0; z-index: 1; opacity: 0; transition: opacity .8s ease; pointer-events: none; }
 .date-stage__tint--heart { background: radial-gradient(70% 55% at 50% 72%, rgba(255, 120, 140, .55), transparent 70%); }
 .date-stage__tint--crisis { background: rgba(30, 30, 40, .45); }
 .date-stage__tint.is-on { opacity: 1; }
-.date-stage__head { position: absolute; left: 20px; right: 20px; top: 20px; display: flex; flex-direction: column; gap: 4px; color: var(--white); }
+.date-stage__head { position: absolute; z-index: 2; left: 20px; right: 20px; top: 20px; display: flex; flex-direction: column; gap: 4px; color: var(--white); }
 .date-stage__head > * { animation: date-fade .5s ease both; }
 
 .date-snow { position: absolute; bottom: 18px; width: 150px; height: 150px; transition: transform 1s cubic-bezier(.22, .61, .36, 1); }
@@ -42,3 +44,5 @@
   .date-stage *, .date-stage *::before { animation: none !important; transition: none !important; }
   .date-heart, .date-bolt { display: none; }
 }
+
+.date-stage > .date-snow, .date-stage > .date-bubble, .date-stage > .date-mood, .date-heart, .date-stage > .date-bolt { z-index: 2; }
