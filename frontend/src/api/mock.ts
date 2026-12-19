@@ -65,11 +65,23 @@ export async function mockDate(candidate: Candidate): Promise<DateResult> {
     heart: '붕어빵 나눠 먹다가 같은 맛을 골랐어요',
     crisis: '줄 서는 시간이 길어서 둘 다 지쳤어요',
     scenes: [
-      { scene: '만남', mood: 'calm', event: '크리스마스 마켓 입구에서 만났어요', line: '안녕하세요! 사진보다 더 반가워요' },
-      { scene: '마켓 구경', mood: 'heart', event: '같은 오너먼트를 동시에 집었어요', line: '어? 저도 이거 고르려고 했는데!' },
-      { scene: '줄 서기', mood: 'crisis', event: '30분째 줄이 줄지 않아요', line: '혹시… 다른 데 갈까요?' },
-      { scene: '붕어빵', mood: 'heart', event: '둘 다 팥붕을 골랐어요', line: '역시 붕어빵은 팥이죠' },
-      { scene: '헤어짐', mood: 'calm', event: '트리 앞에서 사진을 찍었어요', line: '다음엔 주인님들끼리 와요!' },
+      { scene: '만남', mood: 'calm', event: '크리스마스 마켓 입구에서 만났어요', line: '안녕하세요! 목도리 너무 예뻐요', speaker: 'me' },
+      { scene: '마켓 구경', mood: 'heart', event: '같은 오너먼트를 동시에 집었어요', line: '어? 저도 이거 고르려고 했는데!', speaker: 'other' },
+      { scene: '줄 서기', mood: 'crisis', event: '30분째 줄이 줄지 않아요', line: '혹시… 다른 데 갈까요?', speaker: 'other' },
+      { scene: '붕어빵', mood: 'heart', event: '둘 다 팥붕을 골랐어요', line: '역시 붕어빵은 팥이죠', speaker: 'me' },
+      { scene: '헤어짐', mood: 'calm', event: '트리 앞에서 사진을 찍었어요', line: '다음엔 주인님들끼리 와요!', speaker: 'other' },
     ],
+    crisisDetail: {
+      scene: '줄 서기',
+      cause: '둘 다 붕어빵이 먹고 싶은데, 한쪽은 기다리는 걸 힘들어함',
+      mine: '거의 다 왔어요, 조금만 더 버텨 봐요!',
+      theirs: '혹시… 다른 데 갈까요?',
+      result: '번갈아 줄 서고, 한 명은 핫초코를 사 오기로 했어요',
+    },
+    tip: '인기 노점은 일찍 가거나 번갈아 줄 서면 평화로워요',
+    verdict: {
+      mine: '줄이 길 때 먼저 핫초코를 제안한 게 다정했어요. 기다림에 약한 건 미리 알아 두면 좋아요!',
+      theirs: '끝까지 웃으면서 버텨 주는 모습이 든든했어요. 같은 팥붕파라 대화도 잘 통할 거예요.',
+    },
   }
 }

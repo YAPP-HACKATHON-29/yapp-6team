@@ -148,7 +148,6 @@ export function Candidates({ assistant, candidates, onBack, onPick, loading }: {
 
 // M3 데이트 결과: 빨간 머리에 두 눈사람과 케미, 아래는 하이라이트와 다시 보기
 export function DateResultScreen({ assistant, result, onBack, onRetry, onSend }: { assistant: Assistant; result: DateResult; onBack: () => void; onWatch?: () => void; onRetry: () => void; onSend: () => void }) {
-  const moments = result.scenes.filter((s) => s.mood !== 'calm')
   return (
     <section className="screen screen--flush">
       <header style={{ flex: 'none', background: 'var(--red-500)', borderRadius: '0 0 var(--radius-lg) var(--radius-lg)', paddingTop: 'max(44px, env(safe-area-inset-top))' }}>
@@ -177,18 +176,44 @@ export function DateResultScreen({ assistant, result, onBack, onRetry, onSend }:
       <div className="body body--grow" style={{ padding: '24px 20px 0', gap: 16 }}>
         <span className="t-title2">데이트 하이라이트</span>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, overflowY: 'auto', minHeight: 0, paddingBottom: 24, WebkitMaskImage: 'linear-gradient(to bottom, #000 calc(100% - 56px), transparent)', maskImage: 'linear-gradient(to bottom, #000 calc(100% - 56px), transparent)' }}>
-          {moments.map((m, i) => {
-            const heart = m.mood === 'heart'
+          {result.verdict && (
+            <div className="stack" style={{ gap: 10, padding: '14px 16px', borderRadius: 16, background: 'var(--red-50)', flex: 'none' }}>
+              <span className="t-body-strong">눈사람들의 판단</span>
+              <Verdict color={assistant.color} who={`내 눈사람 ${assistant.name}`} text={result.verdict.mine} />
+              <Verdict color={result.candidate.color} who={`상대 눈사람 ${result.candidate.assistantName}`} text={result.verdict.theirs} />
+            </div>
+          )}
+          {result.scenes.map((m, i) => {
+            const tag = m.mood === 'heart' ? '설렘' : m.mood === 'crisis' ? '위기' : '평온'
+            const bg = m.mood === 'heart' ? 'var(--red-50)' : 'var(--gray-50)'
+            const chip = m.mood === 'heart' ? 'var(--red-500)' : m.mood === 'crisis' ? 'var(--gray-700)' : 'var(--gray-500)'
+            const who = m.speaker === 'me' ? assistant.name : m.speaker === 'other' ? result.candidate.assistantName : ''
+            const crisis = m.mood === 'crisis' ? result.crisisDetail : undefined
             return (
-              <div key={i} style={{ display: 'flex', gap: 12, alignItems: 'flex-start', padding: '14px 16px', borderRadius: 16, background: heart ? 'var(--red-50)' : 'var(--gray-50)', flex: 'none' }}>
-                <span className="t-caption c-white" style={{ padding: '3px 8px', borderRadius: 'var(--radius-pill)', background: heart ? 'var(--red-500)' : 'var(--gray-700)', flex: 'none' }}>{heart ? '설렘' : '위기'}</span>
-                <div className="stack grow">
+              <div key={i} style={{ display: 'flex', gap: 12, alignItems: 'flex-start', padding: '14px 16px', borderRadius: 16, background: bg, flex: 'none' }}>
+                <span className="t-caption c-white" style={{ padding: '3px 8px', borderRadius: 'var(--radius-pill)', background: chip, flex: 'none' }}>{tag}</span>
+                <div className="stack grow" style={{ gap: 4 }}>
+                  <span className="t-caption c-gray500">{i + 1}. {m.scene}</span>
                   <span className="t-body-strong">{m.event}</span>
-                  <span className="t-caption c-gray500">{m.scene}</span>
+                  {m.line && <span className="t-caption">“{m.line}”{who && <span className="c-gray500"> — {who}</span>}</span>}
+                  {crisis && (
+                    <div className="stack" style={{ gap: 4, marginTop: 6, paddingTop: 8, borderTop: '1px solid var(--gray-200)' }}>
+                      <span className="t-caption"><b>왜 부딪쳤나</b> · {crisis.cause}</span>
+                      <span className="t-caption"><b>{assistant.name}</b> “{crisis.mine}”</span>
+                      <span className="t-caption"><b>{result.candidate.assistantName}</b> “{crisis.theirs}”</span>
+                      <span className="t-caption"><b>어떻게 넘겼나</b> · {crisis.result}</span>
+                    </div>
+                  )}
                 </div>
               </div>
             )
           })}
+          {result.tip && (
+            <div className="stack" style={{ gap: 4, padding: '14px 16px', borderRadius: 16, background: 'var(--gray-50)', flex: 'none' }}>
+              <span className="t-caption c-gray500">실제로 만난다면</span>
+              <span className="t-body-strong">{result.tip}</span>
+            </div>
+          )}
         </div>
       </div>
       <Bottom point={`${result.candidate.assistantName}의 주인에게 마음 보내기`} onPoint={onSend} text="다른 후보를 찾아볼래요" onText={onRetry} />
@@ -196,11 +221,24 @@ export function DateResultScreen({ assistant, result, onBack, onRetry, onSend }:
   )
 }
 
+/** 눈사람 한 명의 판단 한 줄 */
+function Verdict({ color, who, text }: { color: Assistant['color']; who: string; text: string }) {
+  return (
+    <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
+      <span style={{ flex: 'none' }}><Avatar color={color} size={32} /></span>
+      <div className="stack" style={{ gap: 2 }}>
+        <span className="t-caption c-gray500">{who}</span>
+        <span className="t-caption">{text}</span>
+      </div>
+    </div>
+  )
+}
+
 // 데이트 엿보기: 장면 5개를 3.5초씩 넘기며 두 눈사람이 다가가거나(설렘) 멀어져요(위기)
 const SCENE_MS = 3500
 // 장소별 배경: public/date/{키}.webp (저녁은 붕어빵 노점). 회전목마·다리 야경·아이스링크는 서버에 장면이 생기면 쓰여요
 const SCENE_BG: Record<string, string> = {
-  '트리 앞에서 만남': 'tree', '카페': 'cafe', '크리스마스 마켓': 'market', '저녁': 'dinner', '눈길 산책': 'walk',
+  '트리 앞에서 만남': 'tree', '카페': 'cafe', '크리스마스 마켓': 'market', '저녁': 'dinner', '식당 앞': 'dinner', '눈길 산책': 'walk', '붕어빵 가게 앞': 'dinner', bungeoppang: 'dinner',
   tree: 'tree', cafe: 'cafe', market: 'market', dinner: 'dinner', walk: 'walk',
   carousel: 'carousel', bridge: 'bridge', rink: 'rink', 회전목마: 'carousel', '다리 야경': 'bridge', 전망대: 'bridge', 아이스링크: 'rink', 스케이트장: 'rink',
   만남: 'tree', '마켓 구경': 'market', '줄 서기': 'cafe', 붕어빵: 'dinner', 헤어짐: 'tree',

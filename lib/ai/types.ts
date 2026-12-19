@@ -92,7 +92,15 @@ export interface DateResult {
   chemistry: number;
   scenes: Scene[];
   crisis: Crisis;
+  /** 각 눈사람이 자기 주인에게 전하는 판단 (1인칭): 좋았던 점, 걱정되는 점, 만나 볼 만한지 */
+  verdict: Verdict;
   summary: DateSummary;
+}
+
+/** a 는 a 의 눈사람이 a 의 주인에게, b 는 b 의 눈사람이 b 의 주인에게 하는 말. */
+export interface Verdict {
+  a: string;
+  b: string;
 }
 
 /** 두 주인에게 보여 줄 첫인사 초안. */

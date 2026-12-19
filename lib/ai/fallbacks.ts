@@ -5,7 +5,7 @@
 import {
   emptyPersona, visibleOnly,
   type CandidateChat, type ChatLine, type Crisis, type DateResult, type DateSummary,
-  type Greetings, type Persona, type Scene, type SceneName, type SnowColor,
+  type Greetings, type Persona, type Scene, type SceneName, type SnowColor, type Verdict,
 } from './types.js';
 
 /** 데이트 한 번의 장면 수. */
@@ -176,7 +176,28 @@ export function fallbackDate(a: Persona | null | undefined, b: Persona | null | 
     chemistry: chemistry(pa, pb),
     scenes: course.scenes.map((name) => (name === course.crisis.scene ? crisisScene(name) : fallbackScene(name))),
     crisis: { ...course.crisis },
+    verdict: fallbackVerdict(chemistry(pa, pb)),
     summary: { heart: [...course.summary.heart], crisis: [...course.summary.crisis], tip: course.summary.tip },
+  };
+}
+
+/** AI 가 판단을 빠뜨렸을 때 케미 점수에 맞춰 쓰는 기본 판단. */
+export function fallbackVerdict(chem: number): Verdict {
+  if (chem >= 75) {
+    return {
+      a: '위기도 웃으면서 넘겼어요. 대화가 끊기지 않아서 주인님이랑도 잘 맞을 것 같아요!',
+      b: '취향 차이는 있었지만 먼저 맞춰 주는 모습이 좋았어요. 꼭 만나 보세요!',
+    };
+  }
+  if (chem >= 60) {
+    return {
+      a: '같이 웃은 순간이 많았어요. 다만 취향 차이는 미리 얘기해 두면 좋겠어요.',
+      b: '설렌 장면도 있었고 위기도 무난했어요. 한 번 만나 볼 만해요!',
+    };
+  }
+  return {
+    a: '착한 사람이지만 취향이 꽤 달랐어요. 주인님이 맞춰 줄 수 있을지 생각해 보세요.',
+    b: '어색한 순간이 조금 있었어요. 그래도 대화해 보면 또 다를 수 있어요.',
   };
 }
 

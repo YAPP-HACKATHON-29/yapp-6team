@@ -26,8 +26,9 @@ interface CandidateRes {
   lines: { speaker: 'me' | 'partner'; text: string }[]; chemistry: number; comment: string
 }
 interface CandidatesRes { candidates: CandidateRes[]; recommendedId: string | null }
-interface SceneRes { scene: string; mood: number; desc?: string; line: string }
-interface DateRes { chemistry: number; scenes: SceneRes[]; summary: { heart: string[]; crisis: string[] } }
+interface SceneRes { scene: string; mood: number; desc?: string; line: string; speaker?: 'a' | 'b' }
+interface CrisisRes { scene: string; cause: string; a: string; b: string; result: string }
+interface DateRes { chemistry: number; scenes: SceneRes[]; crisis?: CrisisRes; verdict?: { a: string; b: string }; summary: { heart: string[]; crisis: string[]; tip?: string } }
 
 // ---------- 내 눈사람 id·토큰 (새로고침해도 남게) ----------
 
@@ -126,13 +127,16 @@ export async function getCandidates(): Promise<Candidate[]> {
 }
 
 const SCENE_LABEL: Record<string, string> = {
-  tree: '트리 앞에서 만남', cafe: '카페', market: '크리스마스 마켓', dinner: '저녁', walk: '눈길 산책',
+  tree: '트리 앞에서 만남', cafe: '카페', market: '크리스마스 마켓', dinner: '식당 앞', walk: '눈길 산책',
+  rink: '아이스링크', bungeoppang: '붕어빵 가게 앞', carousel: '회전목마', bridge: '다리 야경',
 }
 const toScene = (s: SceneRes): DateScene => ({
   scene: SCENE_LABEL[s.scene] ?? s.scene,
   mood: s.mood > 0 ? 'heart' : s.mood < 0 ? 'crisis' : 'calm',
   event: s.desc ?? '',
   line: s.line,
+  // 데이트 요청을 보낸 쪽(내 눈사람)이 a
+  speaker: s.speaker === 'b' ? 'other' : s.speaker === 'a' ? 'me' : undefined,
 })
 
 /** 7번 POST /api/dates -> DateResult. 요청 모양은 date 담당(yeonu)과 맞추는 중이라 후보 id 를 두 이름으로 보내요. */
@@ -151,6 +155,12 @@ export async function simulateDate(candidate: Candidate): Promise<DateResult> {
       heart: d.summary.heart[0] ?? '',
       crisis: d.summary.crisis[0] ?? '',
       scenes: d.scenes.map(toScene),
+      crisisDetail: d.crisis && {
+        scene: SCENE_LABEL[d.crisis.scene] ?? d.crisis.scene,
+        cause: d.crisis.cause, mine: d.crisis.a, theirs: d.crisis.b, result: d.crisis.result,
+      },
+      tip: d.summary.tip,
+      verdict: d.verdict && { mine: d.verdict.a, theirs: d.verdict.b },
     }
   } catch (e) {
     // TODO(7번 API가 배포되면 지우기): 시연이 끊기지 않게 더미 데이트로 넘어가요.

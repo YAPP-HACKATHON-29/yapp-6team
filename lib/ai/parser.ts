@@ -3,7 +3,7 @@
  * 고칠 수 없을 만큼 망가진 응답이면 InvalidResponseError 를 던진다 (재시도 후 기본 결과).
  */
 import {
-  DATE_SCENES, ENDING_SCENES, SCENE_NAMES, chemistry as fallbackChemistry, spareScene, fallbackChat, fallbackChatLine,
+  DATE_SCENES, ENDING_SCENES, SCENE_NAMES, chemistry as fallbackChemistry, fallbackVerdict, spareScene, fallbackChat, fallbackChatLine,
   COLOR_REASON, fallbackGreetings, fallbackScene, fallbackSummary, genericDesc, guessColor, safe,
 } from './fallbacks.js';
 import {
@@ -15,6 +15,7 @@ import {
 export const SCENE_LINE_MAX = 40;
 export const CHAT_LINE_MAX = 45;
 export const GREETING_MAX = 80;
+export const VERDICT_MAX = 80;
 export const CHAT_LINES = 6;
 
 export class InvalidResponseError extends Error {}
@@ -159,7 +160,12 @@ export function parseDate(n: Json, a: Persona, b: Persona): DateResult {
     ? Math.round(rule * 0.6 + moodScore * 0.4)
     : Math.round(ai * 0.6 + rule * 0.2 + moodScore * 0.2);
   console.info(`[ai] date 케미: AI ${ai < 0 ? '없음' : ai} x0.6 + 규칙 ${rule} x0.2 + 기분 ${moodScore}(합 ${moodSum}) x0.2 = ${chem}`);
-  return { chemistry: clamp(chem, 0, 100), scenes, crisis, summary: summary(obj(n.summary), scenes, crisis) };
+  const finalChem = clamp(chem, 0, 100);
+  // 판단은 빠져도 재요청하지 않고 점수에 맞는 기본 문장으로 채운다
+  const v = obj(n.verdict);
+  const fv = fallbackVerdict(finalChem);
+  const verdict = { a: text(v.a, VERDICT_MAX) || fv.a, b: text(v.b, VERDICT_MAX) || fv.b };
+  return { chemistry: finalChem, scenes, crisis, verdict, summary: summary(obj(n.summary), scenes, crisis) };
 }
 
 /** 위기 상세. 근거와 두 사람의 대처가 모두 있어야 한다 (없으면 재요청). */
