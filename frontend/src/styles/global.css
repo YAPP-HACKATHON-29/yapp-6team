@@ -154,7 +154,7 @@ p, h1, h2 { margin: 0; }
 }
 
 /* 첫 화면 버튼: 누르면 검은 버튼이 카카오 노란 버튼으로 부드럽게 바뀌어요 */
-.intro-cta { position: relative; overflow: hidden; transition: background-color .45s ease, transform .2s ease; }
+.intro-cta { position: relative; overflow: hidden; background: var(--white); color: var(--gray-900); transition: background-color .45s ease, transform .2s ease; }
 .intro-cta:active { transform: scale(.98); }
 .intro-cta--kakao { background: #FEE500; color: rgba(0, 0, 0, .85); }
 .intro-cta__label { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 8px; transition: opacity .3s ease, transform .4s cubic-bezier(.22, .61, .36, 1); }
