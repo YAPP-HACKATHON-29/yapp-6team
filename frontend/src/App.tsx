@@ -1,0 +1,56 @@
+import { useEffect, useState } from 'react'
+import { createAssistant, getCandidates, getLiveChat, saveTraits, simulateDate } from './api/client'
+import type { Assistant, Candidate, ChatMessage, DateResult } from './data/types'
+import { HowItWorks, Intro, Paste, ProfileReview, PromptCopy, SnowmanBorn } from './screens/Onboarding'
+import { Candidates, DateResultScreen, DateWatch, Home } from './screens/Main'
+
+type Step = 'intro' | 'prompt' | 'paste' | 'review' | 'born' | 'how' | 'home' | 'candidates' | 'result' | 'watch'
+
+export default function App() {
+  const [step, setStep] = useState<Step>('intro')
+  const [assistant, setAssistant] = useState<Assistant | null>(null)
+  const [chat, setChat] = useState<ChatMessage[]>([])
+  const [candidates, setCandidates] = useState<Candidate[]>([])
+  const [result, setResult] = useState<DateResult | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [toastMsg, setToastMsg] = useState<string | null>(null)
+
+  const toast = (m: string) => { setToastMsg(m); setTimeout(() => setToastMsg(null), 1800) }
+  const go = (s: Step) => { setStep(s); window.scrollTo(0, 0) }
+
+  useEffect(() => {
+    if (step === 'home') getLiveChat().then(setChat).catch(() => toast('대화를 불러오지 못했어요'))
+    if (step === 'candidates' && candidates.length === 0) getCandidates().then(setCandidates).catch(() => toast('후보를 불러오지 못했어요'))
+  }, [step, candidates.length])
+
+  const onPaste = async (text: string) => {
+    setLoading(true)
+    try { setAssistant(await createAssistant(text)); go('review') } catch { toast('비서를 만들지 못했어요. 다시 시도해 주세요') } finally { setLoading(false) }
+  }
+  const onPick = async (c: Candidate) => {
+    setLoading(true)
+    try { setResult(await simulateDate(c)); go('result') } catch { toast('데이트를 다녀오지 못했어요') } finally { setLoading(false) }
+  }
+
+  return (
+    <main className="app">
+      {step === 'intro' && <Intro onNext={() => go('prompt')} />}
+      {step === 'prompt' && <PromptCopy onBack={() => go('intro')} onNext={() => go('paste')} toast={toast} />}
+      {step === 'paste' && <Paste onBack={() => go('prompt')} onSubmit={onPaste} loading={loading} />}
+      {step === 'review' && assistant && (
+        <ProfileReview assistant={assistant} onBack={() => go('paste')} onNext={async (traits) => { setAssistant(await saveTraits(assistant, traits)); go('born') }} />
+      )}
+      {step === 'born' && assistant && <SnowmanBorn assistant={assistant} onNext={() => go('how')} />}
+      {step === 'how' && assistant && <HowItWorks assistant={assistant} onBack={() => go('born')} onNext={() => go('home')} />}
+      {step === 'home' && assistant && <Home assistant={assistant} chat={chat} onCandidates={() => go('candidates')} />}
+      {step === 'candidates' && assistant && (
+        <Candidates assistant={assistant} candidates={candidates} onBack={() => go('home')} onPick={onPick} loading={loading} />
+      )}
+      {step === 'result' && assistant && result && (
+        <DateResultScreen assistant={assistant} result={result} onBack={() => go('candidates')} onWatch={() => go('watch')} onRetry={() => go('candidates')} />
+      )}
+      {step === 'watch' && assistant && result && <DateWatch assistant={assistant} result={result} onDone={() => go('result')} />}
+      {toastMsg && <div className="toast t-label">{toastMsg}</div>}
+    </main>
+  )
+}

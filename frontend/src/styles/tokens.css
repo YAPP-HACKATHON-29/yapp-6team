@@ -1,0 +1,70 @@
+/* 디자인 시스템 토큰 (Figma: 디자인 시스템 (얍커톤 6조) 와 같은 이름) */
+:root {
+  /* color */
+  --red-500: #ff3b47;
+  --red-200: #ffb3b8;
+  --red-50: #ffe4e6;
+  --gray-900: #1e1e24;
+  --gray-700: #55555e;
+  --gray-500: #8e8e96;
+  --gray-200: #ededf0;
+  --gray-100: #f2f2f5;
+  --gray-50: #f7f7f9;
+  --white: #ffffff;
+  --button-point: #2a2a2a;
+
+  /* space (4의 배수, 좁은 자리만 2·6) */
+  --space-xxs: 2px;
+  --space-xs: 4px;
+  --space-s: 6px;
+  --space-sm: 8px;
+  --space-md: 12px;
+  --space-lg: 16px;
+  --space-xl: 20px;
+  --space-xxl: 24px;
+  --space-xxxl: 32px;
+  --space-huge: 48px;
+
+  /* layout (쓰임 이름) */
+  --layout-gutter: 20px;
+  --layout-top-bar: 56px;
+  --layout-page-top: 12px;
+  --layout-section: 32px;
+  --layout-group: 24px;
+  --layout-block: 16px;
+  --layout-item: 12px;
+  --layout-label: 8px;
+  --layout-text: 2px;
+  --layout-row: 12px;
+  --layout-inline: 8px;
+
+  /* radius */
+  --radius-sm: 8px;
+  --radius-box: 12px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-pill: 999px;
+
+  /* control height */
+  --control-sm: 36px;
+  --control-md: 48px;
+  --control-lg: 56px;
+
+  --font: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+}
+
+/* 글자 단계: 이 여덟 가지 밖의 크기는 쓰지 않아요 */
+.t-display { font-size: 30px; line-height: 38px; font-weight: 800; letter-spacing: -0.025em; }
+.t-title1 { font-size: 22px; line-height: 30px; font-weight: 700; letter-spacing: -0.02em; }
+.t-title2 { font-size: 18px; line-height: 26px; font-weight: 700; letter-spacing: -0.015em; }
+.t-body { font-size: 15px; line-height: 22px; font-weight: 400; letter-spacing: -0.005em; }
+.t-body-strong { font-size: 15px; line-height: 22px; font-weight: 600; letter-spacing: -0.005em; }
+.t-label { font-size: 13px; line-height: 18px; font-weight: 600; }
+.t-caption { font-size: 12px; line-height: 16px; font-weight: 500; }
+.t-button { font-size: 15px; line-height: 20px; font-weight: 600; }
+
+.c-red { color: var(--red-500); }
+.c-gray900 { color: var(--gray-900); }
+.c-gray700 { color: var(--gray-700); }
+.c-gray500 { color: var(--gray-500); }
+.c-white { color: var(--white); }
