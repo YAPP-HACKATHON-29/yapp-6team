@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Bottom, Heading, SmallButton, Snowfall, SpeechBubble, TopBar } from '../components/ui'
-import { CHARACTERS, PROMPT, snowImg } from '../data/characters'
+import { CHARACTERS, PROMPT, TRAIT_LABELS, snowImg } from '../data/characters'
 import type { Assistant, Trait } from '../data/types'
 
 // O1 비서 인사: 벽난로 방 그림 위로 빨간 빛이 번져요
@@ -62,16 +62,17 @@ export function PromptCopy({ onBack, onNext, toast }: { onBack: () => void; onNe
       <TopBar title="AI 비서 만들기" onBack={onBack} />
       <div className="body body--grow">
         <Heading title="나에 대해 알려주세요" sub="ChatGPT, Claude, Gemini 어디든 괜찮아요." />
-        <div className="card" style={{ minHeight: 0, flexShrink: 1 }}>
-          <div className="row row--between">
-            <div className="stack">
-              <span className="t-title2">내 소개 프롬프트</span>
-              <span className="t-caption c-gray500">8개 항목</span>
-            </div>
-            <SmallButton red onClick={copy}>복사</SmallButton>
+        <div className="ask-card">
+          <div className="stack" style={{ gap: 2 }}>
+            <span className="t-body-strong">AI에게 물어볼 8가지</span>
+            <span className="t-caption c-gray500">복사하면 질문이 통째로 담겨요</span>
           </div>
-          <div className="divider" />
-          <p className="t-body c-gray700" style={{ whiteSpace: 'pre-line', overflowY: 'auto', minHeight: 0 }}>{PROMPT}</p>
+          <ol className="ask-list">
+            {TRAIT_LABELS.map((l, i) => (
+              <li key={l} className="t-body c-gray700"><span className="ask-list__num t-caption">{i + 1}</span>{l}</li>
+            ))}
+          </ol>
+          <p className="ask-note t-caption c-gray500">실명·연락처·사는 곳은 빼 달라고 함께 부탁해요</p>
         </div>
       </div>
       <Bottom point="프롬프트 복사하기" onPoint={async () => { await copy(); onNext() }} text="복사했어요, 다음 ›" onText={onNext} />
@@ -82,20 +83,29 @@ export function PromptCopy({ onBack, onNext, toast }: { onBack: () => void; onNe
 // O3 붙여넣기
 export function Paste({ onBack, onSubmit, loading }: { onBack: () => void; onSubmit: (text: string) => void; loading: boolean }) {
   const [text, setText] = useState('')
+  const pasteFromClipboard = async () => {
+    try { const t = await navigator.clipboard.readText(); if (t) setText(t) } catch { (document.querySelector('.paste-box__input') as HTMLTextAreaElement | null)?.focus() }
+  }
   return (
     <section className="screen">
       <TopBar title="붙여넣기" onBack={onBack} />
       <div className="body body--grow">
         <Heading title="AI의 답을 붙여 넣어 주세요" sub="실명이나 연락처가 섞여 있으면 비서가 빼고 기억해요." />
-        <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--layout-label)', flex: '0 1 331px', minHeight: 0 }}>
-          <span className="t-label c-gray700">붙여넣기</span>
+        <div className={`paste-box${text ? ' paste-box--filled' : ''}`}>
           <textarea
-            className="textarea t-body"
+            className="paste-box__input t-body"
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder={'1. 한 줄 소개: 필름 카메라 들고 동네 걷는 걸 좋아하는 사람\n2. 요즘 빠져 있는 것: 빵집 투어\n3. 쉬는 날 보내는 법: 늦잠 자고 전시 보기\n…'}
+            placeholder="AI가 써 준 답을 그대로 붙여 넣어 주세요"
+            aria-label="AI의 답"
           />
-        </label>
+          <div className="row row--between">
+            <span className="t-caption c-gray500">{text.length ? `${text.length}자` : ''}</span>
+            {text
+              ? <button className="btn-small t-label" onClick={() => setText('')}>지우기</button>
+              : <button className="btn-small btn-small--red t-label" onClick={pasteFromClipboard}>붙여넣기</button>}
+          </div>
+        </div>
       </div>
       <Bottom point={loading ? 'AI 산타가 비서를 만드는 중…' : '내 비서 만들기'} onPoint={() => onSubmit(text)} disabled={!text.trim() || loading} />
     </section>
