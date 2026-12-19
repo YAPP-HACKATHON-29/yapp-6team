@@ -25,7 +25,11 @@ interface CandidateRes {
   partnerId: string; partnerNickname: string; partnerColor: SnowColor; tags: string[]
   lines: { speaker: 'me' | 'partner'; text: string }[]; chemistry: number; comment: string
 }
-interface CandidatesRes { candidates: CandidateRes[]; recommendedId: string | null }
+interface SearchRes {
+  scanned: number; matched: number; byAi: boolean
+  shortlist: { nickname: string; color: SnowColor; score: number; reason: string; picked: boolean }[]
+}
+interface CandidatesRes { candidates: CandidateRes[]; recommendedId: string | null; search?: SearchRes }
 interface SceneRes { scene: string; mood: number; desc?: string; line: string; speaker?: 'a' | 'b' }
 interface CrisisRes { scene: string; cause: string; a: string; b: string; result: string }
 interface DateRes { chemistry: number; scenes: SceneRes[]; crisis?: CrisisRes; verdict?: { a: string; b: string }; summary: { heart: string[]; crisis: string[]; tip?: string } }
@@ -108,12 +112,44 @@ function fetchCandidates(): Promise<CandidatesRes> {
   return candidatesCache
 }
 
-/** 홈의 대화: 6번 추천 후보와 나눈 6줄 */
+/** 탐색 과정에서 보여 줄 평가 후보 수 (나머지는 "외 N명") */
+const SHOW_SHORTLIST = 5
+
+/**
+ * 홈의 실시간 대화: 눈사람이 실제로 후보를 찾아본 과정 전체 (6번 응답 그대로).
+ * 둘러보기 → AI 한 번 평가(점수·이유) → 고른 후보들과 차례로 대화 → 가장 잘 맞은 분.
+ */
 export async function getLiveChat(): Promise<ChatMessage[]> {
   if (useMock) return MOCK_CHAT
-  const { candidates, recommendedId } = await fetchCandidates()
+  const { candidates, recommendedId, search } = await fetchCandidates()
+  const sys = (text: string): ChatMessage => ({ from: 'system', text })
+  const out: ChatMessage[] = []
+
+  if (search && search.scanned > 0) {
+    out.push(sys(`오늘의 눈사람 ${search.scanned}명을 둘러보는 중…`))
+    const list = search.shortlist
+    if (list.length > candidates.length) {
+      out.push(sys(`조건이 맞는 ${search.matched}명 중 ${list.length}명을 ${search.byAi ? 'AI가 한 번에' : '취향 점수로'} 평가했어요`))
+      for (const s of list.slice(0, SHOW_SHORTLIST)) {
+        out.push(sys(`${s.nickname} · ${s.score}점${s.reason ? ` · ${s.reason}` : ''} ${s.picked ? '→ 대화해 볼게요' : '→ 패스'}`))
+      }
+      if (list.length > SHOW_SHORTLIST) out.push(sys(`외 ${list.length - SHOW_SHORTLIST}명은 아쉽지만 패스`))
+    } else if (candidates.length > 0) {
+      out.push(sys(`조건이 맞는 ${search.matched}명과 모두 이야기해 볼게요`))
+    }
+  }
+
+  // 고른 후보들과 차례로 대화 (케미 높은 순)
+  for (const c of candidates) {
+    const partner = { name: c.partnerNickname, color: c.partnerColor }
+    out.push(sys(`💬 ${c.partnerNickname} 비서와 이야기해 볼게요`))
+    for (const l of c.lines) out.push({ from: l.speaker === 'me' ? 'me' : 'other', text: l.text, partner })
+    out.push(sys(`케미 ${c.chemistry}점 · ${c.comment}`))
+  }
+
   const best = candidates.find((c) => c.partnerId === recommendedId) ?? candidates[0]
-  return (best?.lines ?? []).map((l) => ({ from: l.speaker === 'me' ? 'me' : 'other', text: l.text }))
+  if (candidates.length > 1 && best) out.push(sys(`가장 잘 맞은 분은 ${best.partnerNickname}의 주인 (케미 ${best.chemistry}점)이에요!`))
+  return out
 }
 
 /** 6번 후보 3명 (케미 높은 순) */

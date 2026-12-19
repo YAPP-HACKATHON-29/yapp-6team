@@ -19,12 +19,21 @@ export function Home({ assistant, chat, met = [], alerts = 0, onCandidates, onNo
   const goCandidates = () => { candSheetSeen = true; onCandidates() }
   const endRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    if (shown < chat.length) { const t = setTimeout(() => setShown((n) => n + 1), 1400); return () => clearTimeout(t) }
+    // 탐색 안내 줄은 빠르게, 대화 줄은 읽을 시간만큼
+    if (shown < chat.length) { const t = setTimeout(() => setShown((n) => n + 1), chat[shown]?.from === 'system' ? 800 : 1400); return () => clearTimeout(t) }
+    // 대화를 불러온 뒤 끝까지 보여 주고 나서 "후보 도착"을 띄워요
+    if (chat.length === 0) return
     const t = setTimeout(() => setNoti(true), 1200); return () => clearTimeout(t)
   }, [shown, chat.length])
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }) }, [shown])
-  // 오늘 만난 비서: 실제로 대화한 후보 + 데이트를 다녀온 상대. 첫 번째가 실시간 대화 상대
-  const partner = met[0] ?? { id: '', name: '후보', color: 'green' as SnowColor }
+  // 지금 대화 중인 상대: 보여 준 줄 중 마지막 상대 (여러 후보와 차례로 대화해요). 상대 정보가 없는 대화(mock)는 오늘 만난 첫 비서
+  const fallbackPartner = met[0] ?? { id: '', name: '후보', color: 'green' as SnowColor }
+  const visible = chat.slice(0, shown)
+  const partnerOf = (m?: ChatMessage) => m?.partner ?? fallbackPartner
+  const lastTalk = [...visible].reverse().find((m) => m.from !== 'system')
+  const current = lastTalk ? partnerOf(lastTalk) : null
+  const talkedCount = new Set(visible.filter((m) => m.from !== 'system').map((m) => partnerOf(m).name)).size
+  const next = chat[shown]
   const now = new Date()
   const dday = Math.max(0, Math.ceil((new Date(now.getFullYear(), 11, 25).getTime() - new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) / 86400000))
   const today = `${now.getMonth() + 1}월 ${now.getDate()}일 ${'일월화수목금토'[now.getDay()]}요일 · 크리스마스까지 ${dday}일`
@@ -42,8 +51,8 @@ export function Home({ assistant, chat, met = [], alerts = 0, onCandidates, onNo
         </div>
         <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: 8, padding: '20px 20px 0' }}>
           <p className="t-caption c-white" style={{ opacity: 0.8 }}>{today}</p>
-          <h2 className="t-display c-white" style={{ position: 'relative', zIndex: 1 }}>{iga(assistant.name)} 지금<br />{irang(partner.name)} 수다 떠는 중</h2>
-          <p className="t-body c-white" style={{ opacity: 0.85, position: 'relative', zIndex: 1 }}>오늘 4번째 대화예요.<br />잘 맞으면 바로 알려 드릴게요.</p>
+          <h2 className="t-display c-white" style={{ position: 'relative', zIndex: 1 }}>{iga(assistant.name)} 지금<br />{current ? `${irang(current.name)} 수다 떠는 중` : '후보를 찾아보는 중'}</h2>
+          <p className="t-body c-white" style={{ opacity: 0.85, position: 'relative', zIndex: 1 }}>{current ? `오늘 ${talkedCount}번째 대화예요.` : '오늘의 눈사람들을 둘러보고 있어요.'}<br />잘 맞으면 바로 알려 드릴게요.</p>
           <div className="crop" aria-hidden style={{ position: 'absolute', left: 'calc(100% - 132px)', top: 44, width: 147, height: 175 }}>
             <img src={snowImg(assistant.color)} alt="" style={{ width: '167.89%', height: '141.11%', left: '-33.95%', top: 0 }} />
           </div>
@@ -66,9 +75,13 @@ export function Home({ assistant, chat, met = [], alerts = 0, onCandidates, onNo
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--layout-block)', flex: 1, minHeight: 0 }}>
           <div className="row row--between"><span className="t-title2">실시간 대화</span><Tag>LIVE</Tag></div>
           <div className="card" style={{ gap: 14, flex: '0 1 292px', minHeight: 0, overflowY: 'auto' }}>
-            <span className="t-caption c-gray500">{assistant.name} × {partner.name}</span>
-            {chat.slice(0, shown).map((m, i) => {
+            <span className="t-caption c-gray500">{current ? `${assistant.name} × ${current.name}` : `${iga(assistant.name)} 후보를 찾아보는 중`}</span>
+            {visible.map((m, i) => {
+              if (m.from === 'system') {
+                return <span key={i} className="t-caption c-gray500" style={{ alignSelf: 'center', textAlign: 'center', padding: '4px 10px', borderRadius: 'var(--radius-pill)', background: 'var(--gray-50)', animation: 'pop .4s ease' }}>{m.text}</span>
+              }
               const me = m.from === 'me'
+              const partner = partnerOf(m)
               return (
                 <div key={i} style={{ display: 'flex', gap: 'var(--layout-label)', alignItems: 'flex-start', justifyContent: me ? 'flex-end' : 'flex-start', animation: 'pop .4s ease' }}>
                   {!me && <Avatar color={partner.color} size={32} />}
@@ -77,7 +90,7 @@ export function Home({ assistant, chat, met = [], alerts = 0, onCandidates, onNo
                 </div>
               )
             })}
-            {shown < chat.length && <span className="t-caption c-gray500">{iga(partner.name)} 입력 중 …</span>}
+            {next && <span className="t-caption c-gray500">{next.from === 'system' ? `${iga(assistant.name)} 후보를 찾아보는 중 …` : `${iga(next.from === 'me' ? assistant.name : partnerOf(next).name)} 입력 중 …`}</span>}
             <div ref={endRef} />
           </div>
         </div>

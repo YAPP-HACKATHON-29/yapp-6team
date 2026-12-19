@@ -18,7 +18,11 @@ export interface Candidate {
   comment: string
 }
 
-export interface ChatMessage { from: 'me' | 'other'; text: string }
+/**
+ * 홈 실시간 대화 한 줄. system 은 탐색 과정 안내(가운데 작은 글씨).
+ * partner 가 있으면 그 상대와의 대화 (여러 후보와 차례로 대화해요)
+ */
+export interface ChatMessage { from: 'me' | 'other' | 'system'; text: string; partner?: { name: string; color: SnowColor } }
 
 export interface DateScene { scene: string; mood: 'heart' | 'crisis' | 'calm'; event: string; line: string; speaker?: 'me' | 'other' }
 /** 위기의 근거와 두 눈사람의 대처. mine 은 내 눈사람, theirs 는 상대 눈사람의 대사 */

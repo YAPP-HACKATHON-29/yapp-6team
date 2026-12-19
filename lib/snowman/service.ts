@@ -154,9 +154,8 @@ export async function findCandidates(id: string, token: string | null): Promise<
   const listed = await listOthers(me.id);
   const matched = uniqueByLook(listed.filter((o) => canMatch(me, o)));
   const isToday = (o: SnowmanRow) => !o.is_demo && o.created_at >= startOfToday;
-  const todays = matched.filter(isToday);
-  // 오늘 만든 사람이 충분하면 그 안에서만, 모자라면 시연용까지 함께 평가
-  const pool = todays.length >= PICK ? todays : [...todays, ...matched.filter((o) => o.is_demo)];
+  // 조건이 맞는 사람 전원(시연용 포함)을 평가한다
+  const pool = matched;
 
   const myPersona = toPersona(me.persona);
   const ai = getAiService();
@@ -177,8 +176,8 @@ export async function findCandidates(id: string, token: string | null): Promise<
     const p = visibleOnly(toPersona(row.persona));
     return { row, score: r?.score ?? ruleChemistry(myVisible, p), reason: r?.reason ?? '', byAi: r?.byAi ?? false };
   });
-  // 오늘 만든 사람을 먼저 (시연용은 빈자리 채우기), 그 안에서 점수 높은 순
-  scored.sort((a, b) => Number(isToday(b.row)) - Number(isToday(a.row)) || b.score - a.score);
+  // 케미 점수가 높은 순으로 고른다 (같은 점수면 오늘 만든 사람 먼저)
+  scored.sort((a, b) => b.score - a.score || Number(isToday(b.row)) - Number(isToday(a.row)));
   const picked = scored.slice(0, PICK).map((s) => s.row);
   const pickedIds = new Set(picked.map((p) => p.id));
   const search: CandidateSearch = {
