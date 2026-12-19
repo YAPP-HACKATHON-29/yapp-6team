@@ -4,7 +4,7 @@
  */
 import {
   SCENE_ORDER, chemistry as fallbackChemistry, fallbackChat, fallbackChatLine,
-  fallbackGreetings, fallbackScene, fallbackSummary, genericDesc, guessColor, safe,
+  COLOR_REASON, fallbackGreetings, fallbackScene, fallbackSummary, genericDesc, guessColor, safe,
 } from './fallbacks.js';
 import {
   SNOW_COLORS, visibleOnly,
@@ -43,13 +43,26 @@ export function parsePersona(n: Json, piiWarnings: string[], profileText = ''): 
   };
 }
 
-/** 색이 6색 밖이면 자기소개 단어로 다시 고르고, 이유가 비면 그 색의 기본 이유를 쓴다. */
+export const REASON_MAX = 40;
+
+/**
+ * 색이 6색 밖이면 자기소개 단어로 다시 고른다.
+ * 이유는 "산타가 본 주인님은" 같은 머리말을 떼고, 그래도 비거나 40자를 넘으면
+ * 문장 중간에서 자르지 않고 그 색의 기본 이유를 쓴다.
+ */
 function colorAndReason(n: Json, profileText: string): Pick<Persona, 'color' | 'reason'> {
   const raw = typeof n.color === 'string' ? n.color.trim().toLowerCase() : '';
-  const guess = guessColor(profileText);
-  if (!(SNOW_COLORS as readonly string[]).includes(raw)) return guess;
-  const reason = text(n.reason, 40);
-  return { color: raw as Persona['color'], reason: reason !== '' ? reason : guess.color === raw ? guess.reason : '주인님과 쏙 닮은 성격이에요.' };
+  if (!(SNOW_COLORS as readonly string[]).includes(raw)) return guessColor(profileText);
+  const color = raw as Persona['color'];
+  const reason = cleanReason(n.reason);
+  return { color, reason: reason !== '' && Array.from(reason).length <= REASON_MAX ? reason : COLOR_REASON[color] };
+}
+
+const REASON_PREFIX = /^["'“‘]?\s*(?:산타가\s*(?:본|보기에)\s*)?(?:우리\s*)?주인님(?:은|는|께서는|께선)?\s*[,:·-]?\s*/;
+
+export function cleanReason(v: unknown): string {
+  if (typeof v !== 'string') return '';
+  return v.trim().replace(REASON_PREFIX, '').replace(/["'”’]\s*$/, '').trim();
 }
 
 // ---------- 6번 ----------

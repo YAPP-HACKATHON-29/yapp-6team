@@ -12,18 +12,29 @@ export const SCENE_ORDER: readonly SceneName[] = ['tree', 'cafe', 'market', 'din
 
 // ---------- 3번 ----------
 
+/** 색마다 기본 이유 ("산타가 본 주인님"). AI 이유가 비거나 너무 길 때도 쓴다. */
+export const COLOR_REASON: Record<SnowColor, string> = {
+  purple: '유머 코드가 확실하고 취향이 독특한 편이에요.',
+  blue: '결정이 빠르고 돌려 말하지 않는 편이에요.',
+  yellow: '새로운 걸 좋아하고 사람을 만나며 힘을 얻는 편이에요.',
+  pink: '깊은 대화를 좋아하고 상대를 먼저 배려하는 편이에요.',
+  green: '약속을 잘 지키고 안정적인 관계를 원하는 편이에요.',
+  red: '이것저것 두루 잘 맞는 다정한 편이에요.',
+};
+
 /** AI 없이 자기소개 단어로 눈사람 색을 고른다 (프론트 mock 의 규칙과 같음). */
 export function guessColor(text: string): { color: SnowColor; reason: string } {
+  const pick = (color: SnowColor) => ({ color, reason: COLOR_REASON[color] });
   const has = (...w: string[]) => w.some((x) => text.includes(x));
-  if (has('덕질', '엉뚱', '드립', '유머', '방탈출')) return { color: 'purple', reason: '유머 코드가 확실하고 취향이 독특한 편이에요.' };
+  if (has('덕질', '엉뚱', '드립', '유머', '방탈출')) return pick('purple');
   const out = has('친구', '사람 만나', '여행', '파티', '활발', '모임');
   const straight = has('직설', '솔직', '빠르게', '즉흥', '돌려 말');
   const careful = has('배려', '공감', '조용', '깊은', '천천히', '낯');
-  if (out && straight) return { color: 'blue', reason: '결정이 빠르고 돌려 말하지 않는 편이에요.' };
-  if (out) return { color: 'yellow', reason: '새로운 걸 좋아하고 사람을 만나며 힘을 얻는 편이에요.' };
-  if (careful) return { color: 'pink', reason: '깊은 대화를 좋아하고 상대를 먼저 배려하는 편이에요.' };
-  if (has('약속', '계획', '루틴', '안정')) return { color: 'green', reason: '약속을 잘 지키고 안정적인 관계를 원하는 편이에요.' };
-  return { color: 'red', reason: '이것저것 두루 잘 맞는 다정한 편이에요.' };
+  if (out && straight) return pick('blue');
+  if (out) return pick('yellow');
+  if (careful) return pick('pink');
+  if (has('약속', '계획', '루틴', '안정')) return pick('green');
+  return pick('red');
 }
 
 export function fallbackPersona(piiWarnings: string[], profileText = ''): Persona {
