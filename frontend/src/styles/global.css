@@ -195,3 +195,19 @@ p, h1, h2 { margin: 0; }
 .cand--on { border-color: var(--red-500); box-shadow: inset 0 0 0 1px var(--red-500); }
 .cand__check { position: absolute; top: 16px; right: 16px; z-index: 2; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--white); border: 1.5px solid var(--gray-200); color: transparent; transition: background-color .2s, border-color .2s, color .2s, transform .25s cubic-bezier(.34, 1.56, .64, 1); }
 .cand--on .cand__check { background: var(--red-500); border-color: var(--red-500); color: var(--white); transform: scale(1.08); }
+
+/* 인스타그램 아이디 입력 */
+.ig-field { display: flex; align-items: center; gap: 4px; height: 56px; padding: 0 18px; border-radius: 16px; background: var(--gray-50); border: 1px solid transparent; transition: background-color .2s, border-color .2s; flex: none; }
+.ig-field:focus-within, .ig-field--filled { background: var(--white); border-color: var(--gray-200); }
+.ig-field:focus-within { border-color: var(--red-200); }
+.ig-field--bad, .ig-field--bad:focus-within { border-color: var(--red-500); }
+.ig-field input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--gray-900); font: inherit; }
+.ig-field input::placeholder { color: var(--gray-500); font-weight: 400; }
+
+/* 마음 보내기 바텀시트 */
+.heart-pair { display: flex; align-items: center; }
+.heart-pair > img { width: 76px; height: 76px; border-radius: 50%; object-fit: cover; object-position: 50% 8%; background: var(--red-50); border: 3px solid var(--white); max-width: none; }
+.heart-pair__heart { width: 36px; height: 36px; margin: 0 -10px; z-index: 1; border-radius: 50%; display: grid; place-items: center; background: var(--white); border: 1px solid var(--red-50); filter: grayscale(1); opacity: .6; }
+.heart-pair__heart--on { filter: none; opacity: 1; animation: chip-boing .7s cubic-bezier(.34, 1.56, .64, 1) .25s both; }
+.ig-card { width: 100%; display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; column-gap: 12px; align-items: center; padding: 16px 18px; border-radius: 16px; background: var(--red-50); }
+.ig-card > .btn-small { grid-row: 1 / 3; grid-column: 2; background: var(--white); }

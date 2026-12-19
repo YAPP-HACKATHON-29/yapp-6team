@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
-import { KAKAO_LOGIN_URL, createAssistant, getCandidates, getLiveChat, getMetAssistants, getMyAssistant, restoreLogin, saveTraits, simulateDate, useMock, type MetAssistant } from './api/client'
+import { KAKAO_LOGIN_URL, createAssistant, getCandidates, getLiveChat, getMetAssistants, getMyAssistant, restoreLogin, saveTraits, myInstagram, saveInstagram, sendHeart, simulateDate, useMock, type MetAssistant } from './api/client'
 import type { Assistant, Candidate, ChatMessage, DateResult } from './data/types'
-import { HowItWorks, Intro, Paste, ProfileReview, PromptCopy, SnowmanBorn } from './screens/Onboarding'
+import { HowItWorks, Instagram, Intro, Paste, ProfileReview, PromptCopy, SnowmanBorn } from './screens/Onboarding'
 import { Candidates, DateResultScreen, DateWatch, Home } from './screens/Main'
 
-type Step = 'intro' | 'prompt' | 'paste' | 'review' | 'born' | 'how' | 'home' | 'candidates' | 'result' | 'watch'
+type Step = 'intro' | 'prompt' | 'paste' | 'review' | 'insta' | 'born' | 'how' | 'home' | 'candidates' | 'result' | 'watch'
 
 export default function App() {
   const [step, setStep] = useState<Step>('intro')
@@ -67,8 +67,9 @@ export default function App() {
       {step === 'prompt' && <PromptCopy onBack={() => go('intro')} onNext={() => go('paste')} toast={toast} />}
       {step === 'paste' && <Paste onBack={() => go('prompt')} onSubmit={onPaste} loading={loading} />}
       {step === 'review' && assistant && (
-        <ProfileReview assistant={assistant} onBack={() => go('paste')} onNext={async (traits) => { setAssistant(await saveTraits(assistant, traits)); go('born') }} />
+        <ProfileReview assistant={assistant} onBack={() => go('paste')} onNext={async (traits) => { setAssistant(await saveTraits(assistant, traits)); go('insta') }} />
       )}
+      {step === 'insta' && <Instagram initial={myInstagram()} onBack={() => go('review')} onNext={async (id) => { await saveInstagram(id); go('born') }} />}
       {step === 'born' && assistant && <SnowmanBorn assistant={assistant} onNext={() => go('how')} />}
       {step === 'how' && assistant && <HowItWorks assistant={assistant} onBack={() => go('born')} onNext={() => go('home')} />}
       {step === 'home' && assistant && <Home assistant={assistant} chat={chat} met={met} onCandidates={() => go('candidates')} />}
@@ -76,7 +77,7 @@ export default function App() {
         <Candidates assistant={assistant} candidates={candidates} onBack={() => go('home')} onPick={onPick} loading={loading} />
       )}
       {step === 'result' && assistant && result && (
-        <DateResultScreen assistant={assistant} result={result} onBack={() => go('candidates')} onWatch={() => go('watch')} onRetry={() => go('candidates')} onSend={() => toast('마음을 보냈어요! 상대도 OK하면 대화방이 열려요')} />
+        <DateResultScreen assistant={assistant} result={result} onBack={() => go('candidates')} onWatch={() => go('watch')} onRetry={() => go('candidates')} onSend={() => sendHeart(result.candidate)} toast={toast} />
       )}
       {step === 'watch' && assistant && result && <DateWatch assistant={assistant} result={result} onDone={() => go('result')} />}
       {toastMsg && <div className="toast t-label">{toastMsg}</div>}

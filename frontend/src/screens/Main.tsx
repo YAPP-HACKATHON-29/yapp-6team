@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Avatar, Bottom, Heading, PointButton, Snowfall, SpeechBubble, Tag, TextButton, TopBar } from '../components/ui'
 import { CHARACTERS, snowImg, type SnowColor } from '../data/characters'
 import type { Assistant, Candidate, ChatMessage, DateResult } from '../data/types'
+import type { HeartResult } from '../api/client'
 import '../styles/date.css'
 
 // M1 메인 · 비서들의 실시간 채팅
@@ -148,7 +149,11 @@ export function Candidates({ assistant, candidates, onBack, onPick, loading }: {
 }
 
 // M3 데이트 결과: 빨간 머리에 두 눈사람과 케미, 아래는 하이라이트와 다시 보기
-export function DateResultScreen({ assistant, result, onBack, onRetry, onSend }: { assistant: Assistant; result: DateResult; onBack: () => void; onWatch?: () => void; onRetry: () => void; onSend: () => void }) {
+export function DateResultScreen({ assistant, result, onBack, onRetry, onSend, toast }: { assistant: Assistant; result: DateResult; onBack: () => void; onWatch?: () => void; onRetry: () => void; onSend: () => Promise<HeartResult>; toast: (m: string) => void }) {
+  const [heart, setHeart] = useState<'idle' | 'sending' | HeartResult>('idle')
+  const send = async () => { setHeart('sending'); setHeart(await onSend()) }
+  const owner = `${result.candidate.assistantName}의 주인`
+  const copyId = async (id: string) => { try { await navigator.clipboard.writeText(id); toast('아이디를 복사했어요') } catch { toast('복사가 안 됐어요') } }
   return (
     <section className="screen screen--flush">
       <header style={{ flex: 'none', background: 'var(--red-500)', borderRadius: '0 0 var(--radius-lg) var(--radius-lg)', paddingTop: 'max(44px, env(safe-area-inset-top))' }}>
@@ -217,7 +222,10 @@ export function DateResultScreen({ assistant, result, onBack, onRetry, onSend }:
           )}
         </div>
       </div>
-      <Bottom point={`${result.candidate.assistantName}의 주인에게 마음 보내기`} onPoint={onSend} text="다른 후보를 찾아볼래요" onText={onRetry} />
+      <Bottom point={heart === 'sending' ? '마음 보내는 중…' : typeof heart === 'object' ? (heart.matched ? '인스타그램 아이디 다시 보기' : '마음을 보냈어요') : `${owner}에게 마음 보내기`} onPoint={() => (typeof heart === 'object' ? setHeart({ ...heart }) : send())} disabled={heart === 'sending'} text="다른 후보를 찾아볼래요" onText={onRetry} />
+      {typeof heart === 'object' && (
+        <HeartSheet key={JSON.stringify(heart)} res={heart} me={assistant} other={result.candidate} owner={owner} onCopy={copyId} />
+      )}
     </section>
   )
 }
@@ -230,6 +238,53 @@ function Verdict({ color, who, text }: { color: Assistant['color']; who: string;
       <div className="stack" style={{ gap: 2 }}>
         <span className="t-caption c-gray500">{who}</span>
         <span className="t-caption">{text}</span>
+      </div>
+    </div>
+  )
+}
+
+// 마음 보내기 결과 바텀시트: 서로 보냈으면 상대 인스타그램 아이디, 아니면 기다리는 중
+function HeartSheet({ res, me, other, owner, onCopy }: { res: HeartResult; me: Assistant; other: Candidate; owner: string; onCopy: (id: string) => void }) {
+  const [open, setOpen] = useState(true)
+  if (!open) return null
+  const close = () => setOpen(false)
+  return (
+    <div className="sheet-wrap" role="dialog" aria-modal="true" aria-label={res.matched ? '마음이 통했어요' : '마음을 보냈어요'}>
+      <div className="sheet-dim" onClick={close} />
+      <div className="sheet">
+        <span className="sheet__handle" aria-hidden />
+        <div className="heart-pair" aria-hidden>
+          <img src={snowImg(me.color)} alt="" />
+          <span className={`heart-pair__heart${res.matched ? ' heart-pair__heart--on' : ''}`}><img src="/heart.svg" width={18} height={18} alt="" /></span>
+          <img src={snowImg(other.color)} alt="" />
+        </div>
+        {res.matched && res.instagram ? (
+          <>
+            <div className="stack" style={{ gap: 6, alignItems: 'center', textAlign: 'center' }}>
+              <h2 className="t-title1">서로 마음이 통했어요!</h2>
+              <p className="t-body c-gray500">{owner}도 주인님께 마음을 보냈어요.<br />주인님 아이디도 상대에게 전해졌어요.</p>
+            </div>
+            <div className="ig-card">
+              <span className="t-caption c-gray500">{owner}의 인스타그램</span>
+              <span className="t-title2">@{res.instagram}</span>
+              <button className="btn-small t-label" onClick={() => onCopy(res.instagram!)}>복사</button>
+            </div>
+            <div className="stack" style={{ gap: 4, width: '100%' }}>
+              <a className="btn-point t-button" style={{ display: 'grid', placeItems: 'center', textDecoration: 'none' }} href={`https://instagram.com/${res.instagram}`} target="_blank" rel="noreferrer">인스타그램에서 보기</a>
+              <TextButton onClick={close}>닫기</TextButton>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="stack" style={{ gap: 6, alignItems: 'center', textAlign: 'center' }}>
+              <h2 className="t-title1">{owner}에게<br />마음을 보냈어요</h2>
+              <p className="t-body c-gray500">상대도 마음을 보내면<br />서로의 인스타그램 아이디를 알려 드릴게요.</p>
+            </div>
+            <div className="stack" style={{ width: '100%' }}>
+              <PointButton onClick={close}>확인</PointButton>
+            </div>
+          </>
+        )}
       </div>
     </div>
   )

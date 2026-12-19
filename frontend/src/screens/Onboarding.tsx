@@ -151,6 +151,30 @@ export function ProfileReview({ assistant, onBack, onNext }: { assistant: Assist
   )
 }
 
+// 인스타그램 아이디: 서로 마음을 보냈을 때만 상대에게 전해져요
+const IG_RULE = /^[a-z0-9._]{1,30}$/
+export function Instagram({ initial, onBack, onNext }: { initial: string; onBack: () => void; onNext: (id: string) => void }) {
+  const [id, setId] = useState(initial)
+  const clean = id.trim().replace(/^@/, '').toLowerCase()
+  const ok = IG_RULE.test(clean)
+  return (
+    <section className="screen">
+      <TopBar title="인스타그램" onBack={onBack} />
+      <div className="body body--grow">
+        <Heading title={<>마음에 드는 상대가 생기면<br />전달할 인스타그램 아이디를<br />알려주세요!</>} sub="서로 마음을 보냈을 때만 상대에게 전해져요." />
+        <label className={`ig-field${clean ? ' ig-field--filled' : ''}${clean && !ok ? ' ig-field--bad' : ''}`}>
+          <span className="t-body-strong c-gray500" aria-hidden>@</span>
+          <input className="t-body-strong" value={id} onChange={(e) => setId(e.target.value.replace(/^@+/, ''))} placeholder="instagram_id" autoCapitalize="none" autoCorrect="off" spellCheck={false} inputMode="email" aria-label="인스타그램 아이디" />
+        </label>
+        <p className="t-caption" style={{ color: clean && !ok ? 'var(--red-500)' : 'var(--gray-500)', marginTop: -16 }}>
+          {clean && !ok ? '영문 소문자, 숫자, 마침표(.), 밑줄(_)만 쓸 수 있어요' : '마음이 통하기 전에는 누구에게도 보이지 않아요'}
+        </p>
+      </div>
+      <Bottom point="다음" onPoint={() => onNext(clean)} disabled={!ok} />
+    </section>
+  )
+}
+
 // O4-1 내 눈사람 탄생: 분홍 하트 빛 앞에 눈사람이 가슴께까지 보여요
 export function SnowmanBorn({ assistant, onNext }: { assistant: Assistant; onNext: () => void }) {
   const kw = `${CHARACTERS[assistant.color].keyword} 눈사람`

@@ -243,3 +243,30 @@ export async function logout(): Promise<void> {
   if (useMock) return
   await request<{ ok: true }>('/api/auth/logout', { method: 'POST' })
 }
+
+// ---------- 인스타그램 아이디와 서로 마음 보내기 ----------
+// TODO(백엔드): 아래 두 API가 생기면 연결돼요. 지금은 없어서 아이디는 이 기기에만 저장하고,
+// 마음 보내기는 실패하면 "상대 답을 기다리는 중"으로 보여 줘요.
+//   PUT  /api/snowmen/{id}/instagram  { instagram }               (auth)
+//   POST /api/hearts                  { toSnowmanId }  → { matched: boolean, instagram?: string }  (auth)
+
+const KEY_INSTAGRAM = 'snowman.instagram'
+
+export const myInstagram = (): string => localStorage.getItem(KEY_INSTAGRAM) ?? ''
+
+export async function saveInstagram(id: string): Promise<void> {
+  localStorage.setItem(KEY_INSTAGRAM, id)
+  if (useMock) return
+  try { await request<{ ok: true }>(`/api/snowmen/${session().id}/instagram`, { method: 'PUT', auth: true, body: JSON.stringify({ instagram: id }) }) } catch { /* 서버 준비 전에는 기기에만 저장 */ }
+}
+
+export interface HeartResult { matched: boolean; instagram?: string }
+
+/** 「주인에게 마음 보내기」. 상대도 이미 보냈으면 matched 와 상대 인스타그램 아이디가 와요. */
+export async function sendHeart(c: Candidate): Promise<HeartResult> {
+  if (useMock) {
+    await new Promise((r) => setTimeout(r, 900))
+    return { matched: true, instagram: `${c.assistantName === '토토' ? 'toto' : c.assistantName === '모모' ? 'momo' : 'byeol'}_owner.xmas` }
+  }
+  try { return await request<HeartResult>('/api/hearts', { method: 'POST', auth: true, body: JSON.stringify({ toSnowmanId: c.id }) }) } catch { return { matched: false } }
+}
