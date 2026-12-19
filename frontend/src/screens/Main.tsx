@@ -6,10 +6,16 @@ import type { HeartResult } from '../api/client'
 import '../styles/date.css'
 
 // M1 메인 · 비서들의 실시간 채팅
+let candSheetSeen = false
+
 export function Home({ assistant, chat, met = [], onCandidates, onNotices }: { assistant: Assistant; chat: ChatMessage[]; met?: { id: string; name: string; color: SnowColor }[]; onCandidates: () => void; onNotices: () => void }) {
   const [shown, setShown] = useState(1)
   const [noti, setNoti] = useState(false)
-  const [sheetClosed, setSheetClosed] = useState(false)
+  // 한 번 닫았거나 알림함·후보로 넘어갔으면 다시 올라오지 않아요
+  const [sheetClosed, setSheetClosedState] = useState(candSheetSeen)
+  const setSheetClosed = (v: boolean) => { if (v) candSheetSeen = true; setSheetClosedState(v) }
+  const goNotices = () => { candSheetSeen = true; onNotices() }
+  const goCandidates = () => { candSheetSeen = true; onCandidates() }
   const endRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (shown < chat.length) { const t = setTimeout(() => setShown((n) => n + 1), 1400); return () => clearTimeout(t) }
@@ -26,7 +32,7 @@ export function Home({ assistant, chat, met = [], onCandidates, onNotices }: { a
       <header style={{ position: 'relative', flex: 'none', overflow: 'hidden', background: 'var(--red-500)', borderRadius: '0 0 var(--radius-lg) var(--radius-lg)', padding: 'max(44px, env(safe-area-inset-top)) 0 28px' }}>
         <div className="row row--between" style={{ padding: '6px 20px' }}>
           <h1 className="t-title2 c-white">눈맞춤</h1>
-          <button onClick={onNotices} aria-label="알림" style={{ position: 'relative', width: 24, height: 24 }}>
+          <button onClick={goNotices} aria-label="알림" style={{ position: 'relative', width: 24, height: 24 }}>
             <img src="/bell.svg" width={24} height={24} alt="" />
             {noti && <span style={{ position: 'absolute', top: 0, right: 0, width: 8, height: 8, borderRadius: '50%', background: 'var(--gray-900)', border: '1.5px solid var(--white)' }} />}
           </button>
@@ -86,7 +92,7 @@ export function Home({ assistant, chat, met = [], onCandidates, onNotices }: { a
               <p className="t-body c-gray500">대화가 잘 통한 분들만 골랐어요.</p>
             </div>
             <div className="stack" style={{ gap: 4, width: '100%' }}>
-              <PointButton onClick={onCandidates}>후보 보러 가기</PointButton>
+              <PointButton onClick={goCandidates}>후보 보러 가기</PointButton>
               <TextButton onClick={() => setSheetClosed(true)}>조금 이따 볼게요</TextButton>
             </div>
           </div>
