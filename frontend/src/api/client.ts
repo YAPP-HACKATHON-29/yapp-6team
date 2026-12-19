@@ -1,45 +1,159 @@
-// 백엔드 연동 지점. VITE_API_BASE_URL 이 비어 있으면 더미 데이터로 동작해요.
-import type { Assistant, Candidate, ChatMessage, DateResult, Trait } from '../data/types'
+// 백엔드 연동 지점. 계약은 docs/api.md 의 "프론트 연동" 섹션.
+// - 프론트와 API는 같은 Vercel 주소라 BASE 는 비워 두는 게 정상이에요.
+// - VITE_USE_MOCK=true 일 때만 더미 데이터로 동작해요.
+import { TRAIT_LABELS, type SnowColor } from '../data/characters'
+import type { Assistant, Candidate, ChatMessage, DateResult, DateScene, Trait } from '../data/types'
 import { MOCK_CHAT, mockCandidates, mockCreateAssistant, mockDate } from './mock'
 
 const BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') ?? ''
-export const useMock = !BASE
+export const useMock = import.meta.env.VITE_USE_MOCK === 'true'
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${BASE}${path}`, {
-    ...init,
-    headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
-  })
-  if (!res.ok) throw new Error(`API ${res.status}: ${path}`)
+// TODO(성별 입력 화면이 생기면 바꾸기): 지금은 입력이 없어서 임시 기본값을 보내요.
+// F + ANY 면 시연용 남자 눈사람과 오늘 만든 다른 사용자가 모두 후보로 잡혀요.
+const DEFAULT_GENDER = 'F'
+const DEFAULT_TARGET_GENDER = 'ANY'
+
+// ---------- 백엔드 응답 모양 (docs/api.md) ----------
+
+interface Persona {
+  oneLiner: string; interests: string[]; weekend: string; talkStyle: string
+  likeTopics: string[]; avoidTopics: string[]; loveValue: string; notMatch: string; christmasWish: string
+  color: SnowColor; reason: string; hidden: string[]; piiWarnings: string[]
+}
+interface SnowmanRes { id: string; ownerToken?: string; nickname: string; persona: Persona }
+interface CandidateRes {
+  partnerId: string; partnerNickname: string; partnerColor: SnowColor; tags: string[]
+  lines: { speaker: 'me' | 'partner'; text: string }[]; chemistry: number; comment: string
+}
+interface CandidatesRes { candidates: CandidateRes[]; recommendedId: string | null }
+interface SceneRes { scene: string; mood: number; desc?: string; line: string }
+interface DateRes { chemistry: number; scenes: SceneRes[]; summary: { heart: string[]; crisis: string[] } }
+
+// ---------- 내 눈사람 id·토큰 (새로고침해도 남게) ----------
+
+const KEY_ID = 'snowman.id'
+const KEY_TOKEN = 'snowman.ownerToken'
+
+function session(): { id: string; token: string } {
+  const id = localStorage.getItem(KEY_ID)
+  const token = localStorage.getItem(KEY_TOKEN)
+  if (!id || !token) throw new Error('눈사람을 먼저 만들어 주세요')
+  return { id, token }
+}
+
+async function request<T>(path: string, init?: RequestInit & { auth?: boolean }): Promise<T> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+  if (init?.auth) headers['X-Owner-Token'] = session().token
+  const res = await fetch(`${BASE}${path}`, { ...init, headers })
+  if (!res.ok) {
+    const body = (await res.json().catch(() => null)) as { message?: string } | null
+    throw new Error(body?.message ?? `API ${res.status}: ${path}`)
+  }
   return res.json() as Promise<T>
 }
 
-/** POST /api/assistants  { profileText } -> Assistant */
-export function createAssistant(profileText: string): Promise<Assistant> {
-  if (useMock) return mockCreateAssistant(profileText)
-  return request<Assistant>('/api/assistants', { method: 'POST', body: JSON.stringify({ profileText }) })
+// ---------- traits <-> persona (TRAIT_LABELS 순서) ----------
+
+const join = (xs: string[]) => xs.join(', ')
+const split = (s: string) => s.split(/[,，、]/).map((x) => x.trim()).filter(Boolean)
+
+function toTraits(p: Persona): Trait[] {
+  const topics = p.avoidTopics.length ? `${join(p.likeTopics)} / ${join(p.avoidTopics)}` : join(p.likeTopics)
+  const values = [p.oneLiner, join(p.interests), p.weekend, p.talkStyle, topics, p.loveValue, p.notMatch, p.christmasWish]
+  return TRAIT_LABELS.map((label, i) => ({ label, value: values[i] ?? '' }))
 }
 
-/** PUT /api/assistants/me/traits  { traits } -> Assistant */
+function fromTraits(traits: Trait[]): Partial<Persona> {
+  const v = (i: number) => traits.find((t) => t.label === TRAIT_LABELS[i])?.value.trim() ?? ''
+  const [like, avoid = ''] = v(4).split('/')
+  return {
+    oneLiner: v(0), interests: split(v(1)), weekend: v(2), talkStyle: v(3),
+    likeTopics: split(like), avoidTopics: split(avoid), loveValue: v(5), notMatch: v(6), christmasWish: v(7),
+  }
+}
+
+const toAssistant = (s: SnowmanRes): Assistant =>
+  ({ name: s.nickname, color: s.persona.color, reason: s.persona.reason, traits: toTraits(s.persona) })
+
+// ---------- 화면에서 부르는 함수 (이름과 모양은 그대로) ----------
+
+/** 3번 POST /api/snowmen -> Assistant. id 와 ownerToken 을 저장해요. */
+export async function createAssistant(profileText: string): Promise<Assistant> {
+  if (useMock) return mockCreateAssistant(profileText)
+  const s = await request<SnowmanRes>('/api/snowmen', {
+    method: 'POST',
+    body: JSON.stringify({ profileText, gender: DEFAULT_GENDER, targetGender: DEFAULT_TARGET_GENDER }),
+  })
+  localStorage.setItem(KEY_ID, s.id)
+  if (s.ownerToken) localStorage.setItem(KEY_TOKEN, s.ownerToken)
+  candidatesCache = null
+  return toAssistant(s)
+}
+
+/** 5번 PATCH /api/snowmen/{id} -> Assistant */
 export async function saveTraits(assistant: Assistant, traits: Trait[]): Promise<Assistant> {
   if (useMock) return { ...assistant, traits }
-  return request<Assistant>('/api/assistants/me/traits', { method: 'PUT', body: JSON.stringify({ traits }) })
+  const s = await request<SnowmanRes>(`/api/snowmen/${session().id}`, {
+    method: 'PATCH', auth: true, body: JSON.stringify({ persona: fromTraits(traits) }),
+  })
+  return toAssistant(s)
 }
 
-/** GET /api/chats/live -> ChatMessage[] (메인 화면에서 몇 초마다 다시 불러요) */
+// 6번은 AI를 부르니 한 번 받아서 홈 대화와 후보 화면이 같이 써요.
+let candidatesCache: Promise<CandidatesRes> | null = null
+function fetchCandidates(): Promise<CandidatesRes> {
+  candidatesCache ??= request<CandidatesRes>(`/api/snowmen/${session().id}/candidates`, { method: 'POST', auth: true })
+    .catch((e: unknown) => { candidatesCache = null; throw e })
+  return candidatesCache
+}
+
+/** 홈의 대화: 6번 추천 후보와 나눈 6줄 */
 export async function getLiveChat(): Promise<ChatMessage[]> {
   if (useMock) return MOCK_CHAT
-  return request<ChatMessage[]>('/api/chats/live')
+  const { candidates, recommendedId } = await fetchCandidates()
+  const best = candidates.find((c) => c.partnerId === recommendedId) ?? candidates[0]
+  return (best?.lines ?? []).map((l) => ({ from: l.speaker === 'me' ? 'me' : 'other', text: l.text }))
 }
 
-/** GET /api/candidates -> Candidate[] (3명) */
-export function getCandidates(): Promise<Candidate[]> {
+/** 6번 후보 3명 (케미 높은 순) */
+export async function getCandidates(): Promise<Candidate[]> {
   if (useMock) return mockCandidates()
-  return request<Candidate[]>('/api/candidates')
+  const { candidates } = await fetchCandidates()
+  return candidates.map((c) => ({
+    id: c.partnerId, assistantName: c.partnerNickname, color: c.partnerColor,
+    chemistry: c.chemistry, tags: c.tags, comment: c.comment,
+  }))
 }
 
-/** POST /api/dates  { candidateId } -> DateResult */
-export function simulateDate(candidate: Candidate): Promise<DateResult> {
+const SCENE_LABEL: Record<string, string> = {
+  tree: '트리 앞에서 만남', cafe: '카페', market: '크리스마스 마켓', dinner: '저녁', walk: '눈길 산책',
+}
+const toScene = (s: SceneRes): DateScene => ({
+  scene: SCENE_LABEL[s.scene] ?? s.scene,
+  mood: s.mood > 0 ? 'heart' : s.mood < 0 ? 'crisis' : 'calm',
+  event: s.desc ?? '',
+  line: s.line,
+})
+
+/** 7번 POST /api/dates -> DateResult. 요청 모양은 date 담당(yeonu)과 맞추는 중이라 후보 id 를 두 이름으로 보내요. */
+export async function simulateDate(candidate: Candidate): Promise<DateResult> {
   if (useMock) return mockDate(candidate)
-  return request<DateResult>('/api/dates', { method: 'POST', body: JSON.stringify({ candidateId: candidate.id }) })
+  try {
+    const raw = await request<DateRes | { result: DateRes }>('/api/dates', {
+      method: 'POST', auth: true,
+      body: JSON.stringify({ snowmanId: session().id, partnerId: candidate.id, candidateId: candidate.id }),
+    })
+    const d = 'result' in raw ? raw.result : raw
+    return {
+      candidate,
+      chemistry: d.chemistry,
+      heart: d.summary.heart[0] ?? '',
+      crisis: d.summary.crisis[0] ?? '',
+      scenes: d.scenes.map(toScene),
+    }
+  } catch (e) {
+    // TODO(7번 API가 배포되면 지우기): 시연이 끊기지 않게 더미 데이트로 넘어가요.
+    console.warn('[api] 데이트 API 실패, 더미 데이트 사용', e)
+    return mockDate(candidate)
+  }
 }
