@@ -32,7 +32,7 @@ p, h1, h2 { margin: 0; }
 
 /* 빨간 빛 번짐 배경 (O1) · 둥근 빨간 배경 (O4-1) */
 .screen > .hero-bg { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
-.hero-bg__town { position: absolute; left: -13px; top: -14px; width: calc(100% + 13px); height: 872px; object-fit: cover; opacity: 0.287; }
+.hero-bg__town { position: absolute; left: -13px; top: -14px; width: calc(100% + 13px); max-width: none; height: calc(100% + 28px); object-fit: cover; opacity: 0.287; }
 .hero-bg__glow { position: absolute; left: 50%; transform: translateX(-50%); max-width: none; }
 .hero-bg__glow--outer { width: 1008px; height: 1008px; top: -484px; }
 .hero-bg__glow--inner { width: 948px; height: 948px; top: -484px; }

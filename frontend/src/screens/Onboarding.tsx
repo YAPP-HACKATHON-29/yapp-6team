@@ -135,7 +135,7 @@ export function SnowmanBorn({ assistant, onNext }: { assistant: Assistant; onNex
           <div style={{ width: 319, height: 226, overflow: 'hidden', flex: 'none' }}>
             <img src={snowImg(assistant.color)} alt={kw} width={319} height={319} style={{ width: 319, height: 319, maxWidth: 'none', objectFit: 'contain' }} />
           </div>
-          <span className="tag t-caption" style={{ position: 'absolute', left: 242, top: 214 }}>{kw}</span>
+          <span className="tag t-caption" style={{ position: 'absolute', right: 17, top: 258, zIndex: 2 }}>{kw}</span>
           <div className="card" style={{ gap: 'var(--layout-text)', width: '100%' }}>
             <span className="t-label c-red">산타가 본 주인님</span>
             <span className="t-body c-gray700">{assistant.reason}</span>
