@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Avatar, Bottom, Heading, Snowfall, SpeechBubble, Tag, TopBar } from '../components/ui'
+import { Avatar, Bottom, Heading, PointButton, Snowfall, SpeechBubble, Tag, TextButton, TopBar } from '../components/ui'
 import { CHARACTERS, snowImg, type SnowColor } from '../data/characters'
 import type { Assistant, Candidate, ChatMessage, DateResult } from '../data/types'
 import '../styles/date.css'
@@ -8,6 +8,7 @@ import '../styles/date.css'
 export function Home({ assistant, chat, onCandidates }: { assistant: Assistant; chat: ChatMessage[]; onCandidates: () => void }) {
   const [shown, setShown] = useState(1)
   const [noti, setNoti] = useState(false)
+  const [sheetClosed, setSheetClosed] = useState(false)
   const endRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (shown < chat.length) { const t = setTimeout(() => setShown((n) => n + 1), 1400); return () => clearTimeout(t) }
@@ -70,14 +71,23 @@ export function Home({ assistant, chat, onCandidates }: { assistant: Assistant; 
         </div>
       </div>
 
-      {noti && (
-        <button onClick={onCandidates} className="row" style={{ position: 'absolute', top: 'calc(108px + env(safe-area-inset-top))', left: 'var(--layout-gutter)', right: 'var(--layout-gutter)', zIndex: 5, background: 'var(--white)', border: '1px solid var(--gray-200)', borderRadius: 'var(--radius-lg)', padding: 'var(--layout-block)', textAlign: 'left', boxShadow: '0 8px 24px rgba(0,0,0,.12)', animation: 'pop .4s ease' }}>
-          <Avatar color={assistant.color} />
-          <span className="stack grow">
-            <span className="t-caption c-gray500">{assistant.name} · 방금</span>
-            <span className="t-body-strong">주인님! 제가 세 명의 애인 후보를 데리고 왔어요!</span>
-          </span>
-        </button>
+      {noti && !sheetClosed && (
+        <div className="sheet-wrap" role="dialog" aria-modal="true" aria-label="애인 후보 도착">
+          <div className="sheet-dim" onClick={() => setSheetClosed(true)} />
+          <div className="sheet">
+            <span className="sheet__handle" aria-hidden />
+            <img src={snowImg(assistant.color)} alt="" className="sheet__snow" />
+            <div className="stack" style={{ gap: 6, alignItems: 'center', textAlign: 'center' }}>
+              <span className="t-caption c-gray500">{assistant.name} · 방금</span>
+              <h2 className="t-title1">주인님! 애인 후보 세 명을<br />데리고 왔어요</h2>
+              <p className="t-body c-gray500">대화가 잘 통한 분들만 골랐어요.</p>
+            </div>
+            <div className="stack" style={{ gap: 4, width: '100%' }}>
+              <PointButton onClick={onCandidates}>후보 보러 가기</PointButton>
+              <TextButton onClick={() => setSheetClosed(true)}>조금 이따 볼게요</TextButton>
+            </div>
+          </div>
+        </div>
       )}
     </section>
   )
@@ -92,8 +102,9 @@ export function Candidates({ assistant, candidates, onBack, onPick, loading }: {
     const el = track.current; if (!el) return
     const i = Math.max(0, Math.min(candidates.length - 1, Math.round(el.scrollLeft / STEP))); if (i !== sel) setSel(i)
   }
-  const goTo = (i: number) => { setSel(i); track.current?.scrollTo({ left: i * STEP, behavior: 'smooth' }) }
-  const cur = candidates[sel]
+  const [picked, setPicked] = useState<number | null>(null)
+  const goTo = (i: number) => { setSel(i); setPicked((p) => (p === i ? null : i)); track.current?.scrollTo({ left: i * STEP, behavior: 'smooth' }) }
+  const cur = picked === null ? null : candidates[picked]
   return (
     <section className="screen">
       <TopBar title="애인 후보" onBack={onBack} />
@@ -103,8 +114,9 @@ export function Candidates({ assistant, candidates, onBack, onPick, loading }: {
       <div ref={track} onScroll={onScroll}
         style={{ display: 'flex', gap: 12, overflowX: 'auto', scrollSnapType: 'x mandatory', padding: '24px 20px 0', scrollPaddingLeft: 20, scrollbarWidth: 'none', flex: 'none' }}>
         {candidates.map((c, i) => (
-          <div key={c.id} onClick={() => goTo(i)}
-            style={{ flex: '0 0 300px', scrollSnapAlign: 'start', cursor: 'pointer', background: 'var(--white)', border: '1px solid var(--gray-200)', borderRadius: 'var(--radius-lg)', overflow: 'hidden' }}>
+          <div key={c.id} onClick={() => goTo(i)} role="button" aria-pressed={picked === i}
+            className={`cand${picked === i ? ' cand--on' : ''}`}>
+            <span className="cand__check" aria-hidden><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3 7.2 5.8 10 11 4.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
             <div style={{ position: 'relative', height: 196 }}>
               <div className="crop" style={{ position: 'absolute', left: 78, top: 18, width: 142, height: 178 }}>
                 <img src={snowImg(c.color)} alt="" style={{ width: '193.55%', height: '154.93%', left: '-41.44%', top: '-4.66%' }} />
@@ -128,7 +140,7 @@ export function Candidates({ assistant, candidates, onBack, onPick, loading }: {
       <div className="dots" style={{ paddingTop: 16 }}>
         {candidates.map((c, i) => <button key={c.id} aria-label={`${i + 1}번째 후보`} onClick={() => goTo(i)} className={`dots__dot${i === sel ? ' dots__dot--on' : ''}`} />)}
       </div>
-      {cur && <Bottom point={loading ? `${cur.assistantName}와 데이트 다녀오는 중…` : '다음'} onPoint={() => onPick(cur)} disabled={loading} />}
+      <Bottom point={loading && cur ? `${cur.assistantName}와 데이트 다녀오는 중…` : cur ? `${cur.assistantName}의 주인과 데이트하기` : '한 분을 골라 주세요'} onPoint={() => cur && onPick(cur)} disabled={!cur || loading} />
     </section>
   )
 }
