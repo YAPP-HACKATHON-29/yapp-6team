@@ -114,14 +114,28 @@
       "comment": "귤 얘기로 10분 순삭"
     }
   ],
-  "recommendedId": "sm_demo0003"
+  "recommendedId": "sm_demo0003",
+  "search": {
+    "scanned": 38,
+    "matched": 21,
+    "byAi": true,
+    "shortlist": [
+      { "nickname": "카페투어눈사람", "color": "green", "score": 84, "reason": "둘 다 디저트 탐방파", "picked": true },
+      { "nickname": "캠핑하는눈사람", "color": "blue", "score": 52, "reason": "주말 리듬이 정반대", "picked": false }
+    ]
+  }
 }
 ```
 
 - `lines` 는 6줄, me/partner 번갈아. `chemistry` 0~100. 케미 높은 순으로 정렬
 - `tags` 는 상대의 공개된 `interests` 앞 2개
 - AI를 부르므로 한 번 받은 결과를 프론트가 재사용한다 (홈의 대화와 후보 화면이 같은 응답을 씀)
-- 후보: 자기 자신 제외, `canMatch` 만족, 오늘 만든 눈사람 먼저, 부족하면 시연용으로 채워 최대 3명
+- 후보: 자기 자신 제외, `canMatch` 만족, 닉네임·색이 같은 중복 제외, 오늘 만든 눈사람 먼저, 부족하면 시연용으로 채워 최대 3명
+- 고르는 법 (사람이 많아도 AI 호출 수 고정):
+  1. 규칙 점수(`ruleChemistry`, AI 없음)로 상위 20명
+  2. 그 20명을 `rankCandidates` AI **한 번**으로 평가 (최종 = AI 70% + 규칙 30%). 실패하면 규칙 점수. 후보가 3명 이하면 생략
+  3. 점수 상위 3명과 실제 대화 (`chat` 3번 동시)
+- `search`: 탐색 과정. `scanned` 둘러본 수(최근 100명까지), `matched` 조건이 맞는 수, `shortlist` 평가한 후보(점수 높은 순, `picked` 가 대화한 3명). 화면 연출용이며 상대 id 는 넣지 않는다
 - 자동으로 다음 단계로 넘어가지 않는다 (주인이 고른다)
 
 ## DateResult (7번에서 사용, date 쪽이 저장)

@@ -3,13 +3,13 @@
  * 고칠 수 없을 만큼 망가진 응답이면 InvalidResponseError 를 던진다 (재시도 후 기본 결과).
  */
 import {
-  DATE_SCENES, ENDING_SCENES, SCENE_NAMES, chemistry as fallbackChemistry, fallbackVerdict, spareScene, fallbackChat, fallbackChatLine,
+  DATE_SCENES, ENDING_SCENES, SCENE_NAMES, chemistry as fallbackChemistry, fallbackVerdict, ruleReason, spareScene, fallbackChat, fallbackChatLine,
   COLOR_REASON, fallbackGreetings, fallbackScene, fallbackSummary, genericDesc, guessColor, safe,
 } from './fallbacks.js';
 import {
   SNOW_COLORS, visibleOnly,
   type CandidateChat, type ChatLine, type Crisis, type DateResult, type DateSummary,
-  type Greetings, type Persona, type Scene, type SceneEvent, type SceneName,
+  type Greetings, type Persona, type RankedCandidate, type Scene, type SceneEvent, type SceneName,
 } from './types.js';
 
 export const SCENE_LINE_MAX = 40;
@@ -231,6 +231,40 @@ export function parseGreetings(n: Json, s: DateSummary): Greetings {
   if (a === '' && b === '') throw new InvalidResponseError('첫인사가 비어 있음');
   const fb = fallbackGreetings(s);
   return { a: a === '' ? fb.a : a, b: b === '' ? fb.b : b };
+}
+
+// ---------- 6번: 후보 일괄 평가 ----------
+
+/**
+ * labeled 는 AI 에 보낸 이름표(c1..)와 원래 key. 결과는 labeled 순서대로.
+ * 최종 점수 = AI 70% + 규칙 30%. AI 가 빠뜨린 후보는 규칙 점수만.
+ * 절반도 못 받으면 재요청한다.
+ */
+export function parseRank(n: Json, me: Persona, labeled: { id: string; key: string; persona: Persona }[]): RankedCandidate[] {
+  const byId = new Map<string, Json>();
+  for (const raw of arr(n.ranks)) {
+    const r = obj(raw);
+    const id = (typeof r.id === 'string' ? r.id : '').trim().toLowerCase();
+    if (id !== '' && !byId.has(id)) byId.set(id, r);
+  }
+  const m = visibleOnly(safe(me));
+  let got = 0;
+  const result = labeled.map(({ id, key, persona }) => {
+    const p = visibleOnly(safe(persona));
+    const rule = fallbackChemistry(m, p);
+    const r = byId.get(id);
+    const ai = r ? intOr(r.score, -1) : -1;
+    if (ai < 0) return { key, score: rule, reason: ruleReason(m, p), byAi: false };
+    got++;
+    return {
+      key,
+      score: clamp(Math.round(clamp(ai, 0, 100) * 0.7 + rule * 0.3), 0, 100),
+      reason: text(r!.reason, 24) || ruleReason(m, p),
+      byAi: true,
+    };
+  });
+  if (got * 2 < labeled.length) throw new InvalidResponseError(`평가 받은 후보가 너무 적음 (${got}/${labeled.length})`);
+  return result;
 }
 
 // ---------- 공통 ----------

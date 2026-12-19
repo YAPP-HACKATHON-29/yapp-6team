@@ -5,7 +5,7 @@
 import {
   emptyPersona, visibleOnly,
   type CandidateChat, type ChatLine, type Crisis, type DateResult, type DateSummary,
-  type Greetings, type Persona, type Scene, type SceneName, type SnowColor, type Verdict,
+  type Greetings, type Persona, type RankInput, type RankedCandidate, type Scene, type SceneName, type SnowColor, type Verdict,
 } from './types.js';
 
 /** 데이트 한 번의 장면 수. */
@@ -323,4 +323,24 @@ function javaHash(s: string): number {
 
 function floorMod(x: number, m: number): number {
   return ((x % m) + m) % m;
+}
+
+// ---------- 후보 일괄 평가 ----------
+
+/** 규칙 점수로 매기는 기본 평가. 입력 순서대로 돌려준다. */
+export function fallbackRank(me: Persona | null | undefined, others: RankInput[]): RankedCandidate[] {
+  const m = visibleOnly(safe(me));
+  return others.map(({ key, persona }) => {
+    const p = visibleOnly(safe(persona));
+    return { key, score: chemistry(m, p), reason: ruleReason(m, p), byAi: false };
+  });
+}
+
+/** 규칙 점수의 근거 한 줄: 부딪치는 주제, 겹치는 관심사, 아니면 일반 문장. */
+export function ruleReason(a: Persona, b: Persona): string {
+  const common = shared(a, b);
+  if (conflictCount(a, b) + conflictCount(b, a) > 0) return '피하는 주제가 부딪쳐요';
+  if (common.length >= 2) return `${common[0]}, ${common[1]} 취향이 겹쳐요`;
+  if (common.length === 1) return `${common[0]} 취향이 겹쳐요`;
+  return '겹치는 관심사는 적지만 궁금한 사이';
 }

@@ -156,3 +156,18 @@ export function visibleOnly(persona: Persona): Persona {
   for (const f of LIST_FIELDS) if (p.hidden.includes(f)) out[f] = [];
   return out;
 }
+
+/** 후보 일괄 평가의 입력 하나. key 는 호출한 쪽이 결과를 짝짓는 데 쓰는 값 (AI 에는 보내지 않는다). */
+export interface RankInput {
+  key: string;
+  persona: Persona;
+}
+
+/** 후보 일괄 평가 결과 하나. score 0~100, reason 은 둘의 공통점이나 부딪치는 점 한 줄. */
+export interface RankedCandidate {
+  key: string;
+  score: number;
+  reason: string;
+  /** AI 가 매긴 점수가 섞였는지 (false 면 규칙 점수만) */
+  byAi: boolean;
+}

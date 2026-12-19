@@ -1,5 +1,5 @@
 /** 눈사람 생성·조회·수정·후보 찾기 (3~6번 API 의 로직). */
-import { getAiService, PERSONA_FIELDS, toPersona, visibleOnly, type CandidateChat, type Persona, type SnowColor } from '../ai/index.js';
+import { getAiService, PERSONA_FIELDS, ruleChemistry, toPersona, visibleOnly, type CandidateChat, type Persona, type RankedCandidate, type SnowColor } from '../ai/index.js';
 import {
   DuplicateError, findSnowman, insertIfMissing, insertSnowman, listOthers, updatePersona,
   type SnowmanRow,
@@ -127,18 +127,71 @@ export interface CandidateView {
   comment: string;
 }
 
-export async function findCandidates(id: string, token: string | null): Promise<{ candidates: CandidateView[]; recommendedId: string | null }> {
+/** 후보 탐색 과정 (화면의 "눈사람이 후보를 찾아보는 중" 연출용). 모두 실제 계산 값이다. */
+export interface CandidateSearch {
+  /** 둘러본 눈사람 수 (최근 순 최대 100명) */
+  scanned: number;
+  /** 매칭 조건이 맞고 중복을 뺀 수 */
+  matched: number;
+  /** AI 가 한 번에 평가했는지 (false 면 규칙 점수만) */
+  byAi: boolean;
+  /** 평가한 후보들, 점수 높은 순. picked 가 실제로 대화한 3명 */
+  shortlist: { nickname: string; color: SnowColor; score: number; reason: string; picked: boolean }[];
+}
+
+/** 규칙 점수로 추려 AI 에 한 번에 보낼 최대 인원. */
+const RANK_POOL = 20;
+const PICK = 3;
+
+export async function findCandidates(id: string, token: string | null): Promise<{ candidates: CandidateView[]; recommendedId: string | null; search: CandidateSearch }> {
   const me = await mustOwn(id, token);
   await insertIfMissing(demoRows());
 
   const startOfToday = kstStartOfToday();
-  const others = (await listOthers(me.id)).filter((o) => canMatch(me, o));
-  const todays = others.filter((o) => !o.is_demo && o.created_at >= startOfToday);
-  const demos = others.filter((o) => o.is_demo);
-  const picked = uniqueByLook([...todays, ...demos]).slice(0, 3);
+  const listed = await listOthers(me.id);
+  const matched = uniqueByLook(listed.filter((o) => canMatch(me, o)));
+  const isToday = (o: SnowmanRow) => !o.is_demo && o.created_at >= startOfToday;
+  const todays = matched.filter(isToday);
+  // 오늘 만든 사람이 충분하면 그 안에서만, 모자라면 시연용까지 함께 평가
+  const pool = todays.length >= PICK ? todays : [...todays, ...matched.filter((o) => o.is_demo)];
 
   const myPersona = toPersona(me.persona);
   const ai = getAiService();
+
+  // 1) 규칙 점수(AI 호출 없음)로 상위 RANK_POOL 명  2) 그들을 AI 한 번으로 평가
+  const myVisible = visibleOnly(myPersona);
+  const shortlisted = pool
+    .map((row) => ({ row, rule: ruleChemistry(myVisible, visibleOnly(toPersona(row.persona))) }))
+    .sort((a, b) => b.rule - a.rule)
+    .slice(0, RANK_POOL)
+    .map(({ row }) => row);
+  const ranks: RankedCandidate[] = shortlisted.length > PICK
+    ? await ai.rankCandidates(myPersona, shortlisted.map((row) => ({ key: row.id, persona: toPersona(row.persona) })))
+    : [];
+  const rankOf = new Map(ranks.map((r) => [r.key, r]));
+  const scored = shortlisted.map((row) => {
+    const r = rankOf.get(row.id);
+    const p = visibleOnly(toPersona(row.persona));
+    return { row, score: r?.score ?? ruleChemistry(myVisible, p), reason: r?.reason ?? '', byAi: r?.byAi ?? false };
+  });
+  // 오늘 만든 사람을 먼저 (시연용은 빈자리 채우기), 그 안에서 점수 높은 순
+  scored.sort((a, b) => Number(isToday(b.row)) - Number(isToday(a.row)) || b.score - a.score);
+  const picked = scored.slice(0, PICK).map((s) => s.row);
+  const pickedIds = new Set(picked.map((p) => p.id));
+  const search: CandidateSearch = {
+    scanned: listed.length,
+    matched: matched.length,
+    byAi: scored.some((s) => s.byAi),
+    shortlist: [...scored].sort((a, b) => b.score - a.score).map((s) => ({
+      nickname: s.row.nickname,
+      color: visibleOnly(toPersona(s.row.persona)).color,
+      score: s.score,
+      reason: s.reason,
+      picked: pickedIds.has(s.row.id),
+    })),
+  };
+  console.info(`[snowman] 후보 탐색: ${search.scanned}명 중 조건 맞음 ${search.matched}명, 평가 ${scored.length}명 (AI ${search.byAi ? '1번' : '없음'}), 대화 ${picked.length}명`);
+
   const chats = await Promise.all(picked.map((p) => ai.chat(myPersona, toPersona(p.persona))));
 
   const candidates = picked.map((p, i): CandidateView => {
@@ -155,7 +208,7 @@ export async function findCandidates(id: string, token: string | null): Promise<
     };
   }).sort((a, b) => b.chemistry - a.chemistry);
 
-  return { candidates, recommendedId: candidates[0]?.partnerId ?? null };
+  return { candidates, recommendedId: candidates[0]?.partnerId ?? null, search };
 }
 
 // ---------- 공통 ----------

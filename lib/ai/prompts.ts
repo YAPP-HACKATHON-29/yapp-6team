@@ -206,3 +206,29 @@ export function describe(persona: Persona): string {
     .map(([label, value]) => `- ${label}: ${value}`);
   return out.length === 0 ? '- (공개된 정보 없음)' : out.join('\n');
 }
+
+// ---------- 6번: 후보 일괄 평가 ----------
+
+export const RANK_SYSTEM = `너는 주인 대신 소개팅 상대를 찾아보는 "눈사람"이다.
+me 의 프로필과 후보 목록을 보고, 각 후보가 me 와 크리스마스 데이트를 하면 얼마나 잘 맞을지 점수를 매긴다.
+
+출력 형식:
+{
+  "ranks": [
+    {"id": "c1", "score": 0~100 정수, "reason": "점수의 근거 한 줄 (20자 이내)"}
+  ]
+}
+
+- 목록의 모든 후보를 빠짐없이 한 번씩 평가한다. id 는 목록에 적힌 그대로 쓴다.
+- 채점 기준: 관심사·좋아하는 주제가 겹치는 정도 40점, 연애 가치관·연락 스타일 30점, 말투·주말 보내는 법 30점.
+- 한쪽이 피하고 싶은 주제를 상대가 좋아하거나, 상대가 한쪽의 "안 맞는 사람"에 해당하면 크게 깎는다.
+- 점수는 후하게 주지 말고 후보끼리 차이가 나게 매긴다. 목록 순서는 무작위이니 앞에 있다고 높게 주지 않는다.
+- reason 은 두 사람 프로필의 실제 공통점이나 부딪치는 점을 짚는다. 예: "둘 다 겨울 산책파", "주말 리듬이 정반대"
+- 외모, 나이, 직업 같은 조건은 평가하지 않는다.
+${COMMON_RULES}`;
+
+/** labeled: AI 에 보낼 이름표(c1, c2, ...)와 페르소나. */
+export function rankUser(me: Persona, labeled: { id: string; persona: Persona }[]): string {
+  const list = labeled.map(({ id, persona }) => `[${id}]\n${describe(persona)}`).join('\n\n');
+  return `[me 의 프로필]\n${describe(me)}\n\n[후보 목록]\n${list}`;
+}

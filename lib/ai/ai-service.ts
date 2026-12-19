@@ -6,13 +6,13 @@
  * 시그니처 변경 금지 (date 쪽이 사용).
  */
 import {
-  fallbackChat, fallbackDate, fallbackGreetings, fallbackPersona, fallbackSummary, safe,
+  fallbackChat, fallbackDate, fallbackGreetings, fallbackPersona, fallbackRank, fallbackSummary, safe,
 } from './fallbacks.js';
 import { LlmClient } from './llm-client.js';
-import { InvalidResponseError, parseChat, parseDate, parseGreetings, parsePersona } from './parser.js';
+import { InvalidResponseError, parseChat, parseDate, parseGreetings, parsePersona, parseRank } from './parser.js';
 import { maskPii } from './pii.js';
 import * as P from './prompts.js';
-import type { CandidateChat, DateResult, DateSummary, Greetings, Persona } from './types.js';
+import type { CandidateChat, DateResult, DateSummary, Greetings, Persona, RankInput, RankedCandidate } from './types.js';
 
 export interface AiService {
   /** 3번 API: 자기소개 텍스트로 페르소나 생성. */
@@ -23,6 +23,11 @@ export interface AiService {
   simulateDate(a: Persona, b: Persona): Promise<DateResult>;
   /** 9번 API: 데이트 요약의 설렘 포인트를 언급하는 첫인사 초안. */
   greetings(a: Persona, b: Persona, summary: DateSummary): Promise<Greetings>;
+  /**
+   * 6번 API: 후보 여러 명을 AI 한 번 호출로 평가한다 (사람이 많아도 호출 수 고정).
+   * 결과는 others 순서대로, 같은 개수. 실패하면 규칙 점수.
+   */
+  rankCandidates(me: Persona, others: RankInput[]): Promise<RankedCandidate[]>;
 }
 
 const MAX_ATTEMPTS = 2;
@@ -68,6 +73,19 @@ export class LlmAiService implements AiService {
       () => P.greetingsUser(pa, pb, s),
       (json) => parseGreetings(json, s),
       () => fallbackGreetings(s));
+  }
+
+  rankCandidates(me: Persona, others: RankInput[]): Promise<RankedCandidate[]> {
+    const m = safe(me);
+    const list = (others ?? []).filter((o) => o && typeof o.key === 'string');
+    if (list.length === 0) return Promise.resolve([]);
+    // AI 에는 DB id 대신 이름표(c1..)만 보내고, 목록 순서를 섞어 앞쪽 편향을 줄인다
+    const labeled = list.map((o, i) => ({ id: `c${i + 1}`, key: o.key, persona: safe(o.persona) }));
+    const shuffled = [...labeled].sort(() => Math.random() - 0.5);
+    return this.run('rankCandidates', P.RANK_SYSTEM,
+      () => P.rankUser(m, shuffled),
+      (json) => parseRank(json, m, labeled),
+      () => fallbackRank(m, list));
   }
 
   private async run<T>(
