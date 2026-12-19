@@ -20,7 +20,7 @@ interface Persona {
   likeTopics: string[]; avoidTopics: string[]; loveValue: string; notMatch: string; christmasWish: string
   color: SnowColor; reason: string; hidden: string[]; piiWarnings: string[]
 }
-interface SnowmanRes { id: string; ownerToken?: string; nickname: string; persona: Persona }
+interface SnowmanRes { id: string; ownerToken?: string; nickname: string; persona: Persona; instagram?: string | null }
 interface CandidateRes {
   partnerId: string; partnerNickname: string; partnerColor: SnowColor; tags: string[]
   lines: { speaker: 'me' | 'partner'; text: string }[]; chemistry: number; comment: string
@@ -253,6 +253,22 @@ export async function logout(): Promise<void> {
 const KEY_INSTAGRAM = 'snowman.instagram'
 
 export const myInstagram = (): string => localStorage.getItem(KEY_INSTAGRAM) ?? ''
+
+/**
+ * 기기와 서버의 인스타그램 아이디 맞추기 (홈에 들어올 때 한 번).
+ * 서버에 있으면 그 값을 기기에, 서버가 비어 있고 기기에만 있으면 서버에 다시 저장해요.
+ * (API 배포 전 가입, 저장 실패, 다른 기기 로그인으로 생긴 어긋남을 고쳐요)
+ */
+export async function syncInstagram(): Promise<void> {
+  if (useMock) return
+  try {
+    const me = await request<SnowmanRes>(`/api/snowmen/${session().id}`, { auth: true })
+    const server = (me.instagram ?? '').trim()
+    const local = myInstagram().trim()
+    if (server) { if (server !== local) localStorage.setItem(KEY_INSTAGRAM, server); return }
+    if (local) await saveInstagram(local)
+  } catch (e) { console.warn('[api] 인스타그램 맞추기 실패', e) }
+}
 
 /** 인스타그램 아이디 저장. 서버 저장에 실패하면 false (기기에는 남아요). */
 export async function saveInstagram(id: string): Promise<boolean> {

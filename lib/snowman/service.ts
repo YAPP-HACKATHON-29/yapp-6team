@@ -27,6 +27,8 @@ export interface SnowmanView {
   isDemo: boolean;
   persona: Persona;
   createdAt: string;
+  /** 주인 본인에게만: 서버에 저장된 인스타그램 아이디 (없으면 null). 남의 조회에는 넣지 않는다 */
+  instagram?: string | null;
 }
 
 /** 주인이면 전체, 남이면 숨긴 항목과 PII 경고를 뺀다. ownerToken 은 생성 응답에서만 붙인다. */
@@ -41,6 +43,7 @@ export function toView(row: SnowmanRow, owner: boolean): SnowmanView {
     isDemo: row.is_demo,
     persona: owner ? persona : { ...visibleOnly(persona), piiWarnings: [] },
     createdAt: row.created_at,
+    ...(owner ? { instagram: row.instagram ?? null } : {}),
   };
 }
 

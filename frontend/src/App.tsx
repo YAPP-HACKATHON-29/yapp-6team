@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { KAKAO_LOGIN_URL, acceptHeart, createAssistant, getHearts, heartAlertKeys, markHeartsSeen, seenHeartKeys, type Hearts, getCandidates, getLiveChat, getMetAssistants, getMyAssistant, restoreLogin, saveTraits, myInstagram, saveInstagram, sendHeart, simulateDate, useMock, type MetAssistant } from './api/client'
+import { KAKAO_LOGIN_URL, acceptHeart, syncInstagram, createAssistant, getHearts, heartAlertKeys, markHeartsSeen, seenHeartKeys, type Hearts, getCandidates, getLiveChat, getMetAssistants, getMyAssistant, restoreLogin, saveTraits, myInstagram, saveInstagram, sendHeart, simulateDate, useMock, type MetAssistant } from './api/client'
 import type { Assistant, Candidate, ChatMessage, DateResult } from './data/types'
 import { HowItWorks, Instagram, Intro, Paste, ProfileReview, PromptCopy, SnowmanBorn } from './screens/Onboarding'
 import { Candidates, DateResultScreen, DateWatch, Home, Notices } from './screens/Main'
@@ -20,6 +20,7 @@ export default function App() {
   const [fresh, setFresh] = useState<string[]>([])
   const [, setSeenVersion] = useState(0)
   const toasted = useRef(new Set<string>())
+  const synced = useRef(false)
 
   const toast = (m: string) => { setToastMsg(m); setTimeout(() => setToastMsg(null), 1800) }
   const go = (s: Step) => { setStep(s); window.scrollTo(0, 0) }
@@ -56,6 +57,13 @@ export default function App() {
     }
     if (step === 'candidates' && candidates.length === 0) getCandidates().then(setCandidates).catch(() => toast('후보를 불러오지 못했어요'))
   }, [step, candidates.length])
+
+  // 인스타그램 아이디를 서버와 맞춰요 (홈에 처음 들어올 때 한 번)
+  useEffect(() => {
+    if (step !== 'home' || synced.current) return
+    synced.current = true
+    syncInstagram()
+  }, [step])
 
   // 마음 알림: 홈·알림함에 있는 동안 15초마다 다시 불러와요 (앱이 뒤에 있으면 쉬어요)
   useEffect(() => {
@@ -112,7 +120,7 @@ export default function App() {
       {step === 'review' && assistant && (
         <ProfileReview assistant={assistant} onBack={() => go('paste')} onNext={async (traits) => { setAssistant(await saveTraits(assistant, traits)); go('insta') }} />
       )}
-      {step === 'insta' && <Instagram initial={myInstagram()} onBack={() => go('review')} onNext={async (id) => { await saveInstagram(id); go('born') }} />}
+      {step === 'insta' && <Instagram initial={myInstagram()} onBack={() => go('review')} onNext={async (id) => { if (!(await saveInstagram(id))) toast('인스타그램 아이디를 서버에 저장하지 못했어요. 알림함에서 다시 등록해 주세요'); go('born') }} />}
       {step === 'born' && assistant && <SnowmanBorn assistant={assistant} onNext={() => go('how')} />}
       {step === 'how' && assistant && <HowItWorks assistant={assistant} onBack={() => go('born')} onNext={() => go('home')} />}
       {step === 'home' && assistant && <Home assistant={assistant} chat={chat} met={met} alerts={unseen.length} onCandidates={() => go('candidates')} onNotices={() => go('notices')} />}
