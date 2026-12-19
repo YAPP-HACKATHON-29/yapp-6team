@@ -254,10 +254,14 @@ const KEY_INSTAGRAM = 'snowman.instagram'
 
 export const myInstagram = (): string => localStorage.getItem(KEY_INSTAGRAM) ?? ''
 
-export async function saveInstagram(id: string): Promise<void> {
+/** 인스타그램 아이디 저장. 서버 저장에 실패하면 false (기기에는 남아요). */
+export async function saveInstagram(id: string): Promise<boolean> {
   localStorage.setItem(KEY_INSTAGRAM, id)
-  if (useMock) return
-  try { await request<{ ok: true }>(`/api/snowmen/${session().id}/instagram`, { method: 'PUT', auth: true, body: JSON.stringify({ instagram: id }) }) } catch { /* 서버 준비 전에는 기기에만 저장 */ }
+  if (useMock) return true
+  try {
+    await request<{ ok: true }>(`/api/snowmen/${session().id}/instagram`, { method: 'PUT', auth: true, body: JSON.stringify({ instagram: id }) })
+    return true
+  } catch { return false }
 }
 
 export interface HeartResult { matched: boolean; instagram?: string }

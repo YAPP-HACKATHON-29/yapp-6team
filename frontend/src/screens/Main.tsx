@@ -127,7 +127,7 @@ function CandPhoto({ color, chemistry }: { color: SnowColor; chemistry: number }
 }
 
 // 알림함: 종을 누르면 지금까지 온 알림이 모여 있어요
-export function Notices({ assistant, partner, hearts, onBack, onCandidates, onAccept, onCopy }: { assistant: Assistant; partner?: string; hearts?: Hearts; onBack: () => void; onCandidates: () => void; onAccept?: (h: HeartItem) => void; onCopy?: (instagram: string) => void }) {
+export function Notices({ assistant, partner, hearts, onBack, onCandidates, onAccept, onCopy, instagram, onSaveInstagram }: { assistant: Assistant; partner?: string; hearts?: Hearts; onBack: () => void; onCandidates: () => void; onAccept?: (h: HeartItem) => void; onCopy?: (instagram: string) => void; instagram?: string; onSaveInstagram?: (id: string) => Promise<boolean> }) {
   const kw = CHARACTERS[assistant.color].keyword
   // 서로 통한 마음(받은 쪽·보낸 쪽 어느 쪽이든 한 번만) → 인스타그램 아이디, 받기만 한 마음 → 눌러서 수락
   const matched = [...(hearts?.received ?? []), ...(hearts?.sent ?? [])].filter((h, i, all) => h.matched && all.findIndex((x) => x.snowmanId === h.snowmanId) === i)
@@ -155,6 +155,7 @@ export function Notices({ assistant, partner, hearts, onBack, onCandidates, onAc
   return (
     <section className="screen">
       <TopBar title="알림" onBack={onBack} />
+      {onSaveInstagram && <MyInstagram initial={instagram ?? ''} onSave={onSaveInstagram} />}
       <div className="notice-list">
         {items.map((n) => (
           <button key={n.id} className={`notice${n.unread ? ' notice--unread' : ''}`} onClick={n.onClick} disabled={!n.onClick}>
@@ -168,6 +169,49 @@ export function Notices({ assistant, partner, hearts, onBack, onCandidates, onAc
         ))}
       </div>
     </section>
+  )
+}
+
+const IG_RULE = /^[a-z0-9._]{1,30}$/
+
+/** 알림함 맨 위: 내 인스타그램 아이디 보기·등록·수정. 서로 마음이 통한 상대에게만 전해져요 */
+function MyInstagram({ initial, onSave }: { initial: string; onSave: (id: string) => Promise<boolean> }) {
+  const [saved, setSaved] = useState(initial)
+  const [editing, setEditing] = useState(false)
+  const [id, setId] = useState(initial)
+  const [busy, setBusy] = useState(false)
+  const clean = id.trim().replace(/^@+/, '').toLowerCase()
+  const ok = IG_RULE.test(clean)
+  const save = async () => {
+    if (!ok || busy) return
+    setBusy(true)
+    const done = await onSave(clean)
+    setBusy(false)
+    if (done) { setSaved(clean); setEditing(false) }
+  }
+  return (
+    <div className="stack" style={{ gap: 8, margin: '4px 20px 12px', padding: '14px 16px', borderRadius: 16, background: 'var(--gray-50)', flex: 'none' }}>
+      <div className="row row--between" style={{ alignItems: 'center' }}>
+        <span className="stack" style={{ gap: 2 }}>
+          <span className="t-caption c-gray500">내 인스타그램 · 마음이 통한 상대에게만 보여요</span>
+          {!editing && <span className="t-body-strong">{saved ? `@${saved}` : '아직 등록하지 않았어요'}</span>}
+        </span>
+        {!editing && <button className="btn-small t-label" onClick={() => { setId(saved); setEditing(true) }}>{saved ? '수정' : '등록'}</button>}
+      </div>
+      {editing && (
+        <>
+          <label className={`ig-field${clean ? ' ig-field--filled' : ''}${clean && !ok ? ' ig-field--bad' : ''}`}>
+            <span className="t-body-strong c-gray500" aria-hidden>@</span>
+            <input className="t-body-strong" value={id} autoFocus onChange={(e) => setId(e.target.value.replace(/^@+/, ''))} onKeyDown={(e) => { if (e.key === 'Enter') save() }} placeholder="instagram_id" autoCapitalize="none" autoCorrect="off" spellCheck={false} inputMode="email" aria-label="인스타그램 아이디" />
+          </label>
+          {clean && !ok && <p className="t-caption c-red">영문 소문자, 숫자, 마침표(.), 밑줄(_)만 쓸 수 있어요</p>}
+          <div className="row" style={{ gap: 8, justifyContent: 'flex-end' }}>
+            <button className="btn-small t-label" onClick={() => setEditing(false)} disabled={busy}>취소</button>
+            <button className={`btn-small t-label${ok ? ' btn-small--red' : ''}`} onClick={save} disabled={!ok || busy}>{busy ? '저장 중…' : '저장'}</button>
+          </div>
+        </>
+      )}
+    </div>
   )
 }
 

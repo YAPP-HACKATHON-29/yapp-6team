@@ -77,7 +77,9 @@ export default function App() {
       {step === 'home' && assistant && <Home assistant={assistant} chat={chat} met={met} onCandidates={() => go('candidates')} onNotices={() => go('notices')} />}
       {step === 'notices' && assistant && <Notices assistant={assistant} partner={met[0]?.name} hearts={hearts} onBack={() => go('home')} onCandidates={() => go('candidates')}
         onAccept={async (h) => { const r = await acceptHeart(h); toast(r.matched ? (r.instagram ? `마음이 통했어요! @${r.instagram}` : '마음이 통했어요!') : '마음을 보내지 못했어요. 다시 눌러 주세요'); setHearts(await getHearts()) }}
-        onCopy={(id) => { navigator.clipboard?.writeText(id).catch(() => {}); toast(`@${id} 복사했어요`) }} />}
+        onCopy={(id) => { navigator.clipboard?.writeText(id).catch(() => {}); toast(`@${id} 복사했어요`) }}
+        instagram={myInstagram()}
+        onSaveInstagram={async (id) => { const ok = await saveInstagram(id); toast(ok ? `@${id} 로 저장했어요` : '저장하지 못했어요. 다시 시도해 주세요'); return ok }} />}
       {step === 'candidates' && assistant && (
         <Candidates assistant={assistant} candidates={candidates} onBack={() => go('home')} onPick={onPick} loading={loading} />
       )}
