@@ -8,11 +8,14 @@ export function Intro({ onNext }: { onNext: () => void }) {
   return (
     <section className="screen">
       <div className="hero-bg" aria-hidden>
-        <div className="intro-stage"><img src="/hero/intro-room.png" alt="" style={{ left: -28, top: 88, width: 431, height: 804 }} /></div>
+        <div className="intro-stage">
+          <img src="/hero/intro-room.png" alt="" style={{ left: -28, top: 88, width: 431, height: 804 }} />
+          <img src="/hero/intro-scene.png" alt="" style={{ left: -26, top: 102, width: 428, height: 804 }} />
+        </div>
         <img className="hero-bg__glow hero-bg__glow--outer" src="/hero/glow-outer.svg" alt="" />
         <img className="hero-bg__glow hero-bg__glow--inner" src="/hero/glow-inner.svg" alt="" />
       </div>
-      <div className="intro-stage" aria-hidden style={{ zIndex: 2 }}><img src="/hero/intro-snowman.png" alt="" style={{ left: 38, top: 228, width: 270, height: 362 }} /></div>
+      <div className="intro-stage" aria-hidden style={{ zIndex: 2 }}><img src="/hero/intro-snowman-top.png" alt="" style={{ left: -26, top: 103, width: 428, height: 804 }} /></div>
       <Snowfall />
       <div className="body body--grow" style={{ paddingTop: 54, gap: 12 }}>
         <div className="heading" style={{ gap: 6 }}>
@@ -23,7 +26,7 @@ export function Intro({ onNext }: { onNext: () => void }) {
           저는 주인님을 그렇게 둘 순 없어요!
         </span>
       </div>
-      <Bottom point="좋아, 날 도와줘" onPoint={onNext} />
+      <div style={{ zIndex: 3, marginTop: 'auto' }}><Bottom point="좋아, 날 도와줘" onPoint={onNext} /></div>
     </section>
   )
 }
