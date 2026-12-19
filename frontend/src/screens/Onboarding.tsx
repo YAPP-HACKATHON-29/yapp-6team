@@ -218,7 +218,7 @@ export function HowItWorks({ assistant, onBack, onNext }: { assistant: Assistant
   )
 }
 
-// 탄생 화면 하트: 분홍 선이 왼쪽부터 테두리를 따라 그려지고, 선이 지나간 자리부터 하트 빛이 번져요
+// 탄생 화면 하트: 하트의 분홍 빛 테두리가 왼쪽부터 테두리를 따라 번지며 그려져요
 const HEART_D = 'M287 190 C250 120 95 115 92 250 C90 340 200 410 287 468 C374 410 484 340 482 250 C479 115 324 120 287 190 Z'
 function HeartDraw() {
   const ease = { calcMode: 'spline', keyTimes: '0;1', keySplines: '.45 .05 .35 1' } as const
@@ -239,10 +239,6 @@ function HeartDraw() {
         </mask>
       </defs>
       <image href="/hero/born-heart.png" width="571" height="538" preserveAspectRatio="xMidYMid slice" mask="url(#heart-reveal)" />
-      <path d={HEART_D} fill="none" stroke="#FF8FB3" strokeWidth="4" strokeLinecap="round" pathLength={1} strokeDasharray="1 1" strokeDashoffset="1" style={{ filter: 'drop-shadow(0 0 6px rgba(255, 120, 170, .55))' }}>
-        <animate attributeName="stroke-dashoffset" from="1" to="0" begin=".3s" dur="1.9s" fill="freeze" {...ease} />
-        <animate attributeName="opacity" from="1" to="0" begin="2s" dur=".8s" fill="freeze" />
-      </path>
     </svg>
   )
 }
