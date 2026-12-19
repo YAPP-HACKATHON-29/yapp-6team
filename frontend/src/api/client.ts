@@ -264,7 +264,8 @@ export async function saveInstagram(id: string): Promise<boolean> {
   } catch { return false }
 }
 
-export interface HeartResult { matched: boolean; instagram?: string }
+/** failed: 서버에 저장되지 않음 (보낸 것으로 보여 주면 안 돼요) */
+export interface HeartResult { matched: boolean; instagram?: string; failed?: string }
 
 /** 「주인에게 마음 보내기」. 상대도 이미 보냈으면 matched 와 상대 인스타그램 아이디가 와요. */
 export async function sendHeart(c: Candidate): Promise<HeartResult> {
@@ -276,7 +277,12 @@ export async function sendHeart(c: Candidate): Promise<HeartResult> {
 }
 
 async function sendHeartTo(toSnowmanId: string): Promise<HeartResult> {
-  try { return await request<HeartResult>(`/api/snowmen/${session().id}/hearts`, { method: 'POST', auth: true, body: JSON.stringify({ toSnowmanId }) }) } catch { return { matched: false } }
+  try {
+    return await request<HeartResult>(`/api/snowmen/${session().id}/hearts`, { method: 'POST', auth: true, body: JSON.stringify({ toSnowmanId }) })
+  } catch (e) {
+    console.warn('[api] 마음 보내기 실패', toSnowmanId, e)
+    return { matched: false, failed: e instanceof Error ? e.message : '마음을 보내지 못했어요' }
+  }
 }
 
 /** 알림함의 마음 하나: 받은 마음(수락 전), 서로 통한 마음(인스타그램 아이디 있음) */
@@ -287,6 +293,32 @@ export interface Hearts { received: HeartItem[]; sent: HeartItem[] }
 export async function getHearts(): Promise<Hearts> {
   if (useMock) return { received: [], sent: [] }
   try { return await request<Hearts>(`/api/snowmen/${session().id}/hearts`, { auth: true }) } catch { return { received: [], sent: [] } }
+}
+
+/** 알림 키: 통한 마음 m-{상대 id}, 수락 전 받은 마음 w-{상대 id}. 알림함 항목 id 와 같아요. */
+export function heartAlertKeys(h: Hearts): string[] {
+  const matched = new Set([...h.received, ...h.sent].filter((x) => x.matched).map((x) => x.snowmanId))
+  return [...[...matched].map((id) => `m-${id}`), ...h.received.filter((x) => !x.matched).map((x) => `w-${x.snowmanId}`)]
+}
+
+const KEY_HEARTS_SEEN = 'snowman.heartsSeen'
+
+/** 알림함에서 이미 본 알림 키 (이 기기, 내 눈사람 기준) */
+export function seenHeartKeys(): Set<string> {
+  try {
+    const all = JSON.parse(localStorage.getItem(KEY_HEARTS_SEEN) ?? '{}') as Record<string, string[]>
+    return new Set(all[localStorage.getItem(KEY_ID) ?? ''] ?? [])
+  } catch { return new Set() }
+}
+
+export function markHeartsSeen(keys: string[]): void {
+  const me = localStorage.getItem(KEY_ID)
+  if (!me) return
+  try {
+    const all = JSON.parse(localStorage.getItem(KEY_HEARTS_SEEN) ?? '{}') as Record<string, string[]>
+    all[me] = [...new Set([...(all[me] ?? []), ...keys])]
+    localStorage.setItem(KEY_HEARTS_SEEN, JSON.stringify(all))
+  } catch { /* 기록 실패는 무시 */ }
 }
 
 /** 받은 마음 수락 = 상대에게 마음 돌려주기. 서로 통하면 상대 인스타그램 아이디가 와요. */

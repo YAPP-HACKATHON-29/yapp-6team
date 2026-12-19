@@ -8,7 +8,7 @@ import '../styles/date.css'
 // M1 메인 · 비서들의 실시간 채팅
 let candSheetSeen = false
 
-export function Home({ assistant, chat, met = [], onCandidates, onNotices }: { assistant: Assistant; chat: ChatMessage[]; met?: { id: string; name: string; color: SnowColor }[]; onCandidates: () => void; onNotices: () => void }) {
+export function Home({ assistant, chat, met = [], alerts = 0, onCandidates, onNotices }: { assistant: Assistant; chat: ChatMessage[]; met?: { id: string; name: string; color: SnowColor }[]; alerts?: number; onCandidates: () => void; onNotices: () => void }) {
   const [shown, setShown] = useState(1)
   const [noti, setNoti] = useState(false)
   // 한 번 닫았거나 알림함·후보로 넘어갔으면 다시 올라오지 않아요
@@ -32,9 +32,11 @@ export function Home({ assistant, chat, met = [], onCandidates, onNotices }: { a
       <header style={{ position: 'relative', flex: 'none', overflow: 'hidden', background: 'var(--red-500)', borderRadius: '0 0 var(--radius-lg) var(--radius-lg)', padding: 'max(44px, env(safe-area-inset-top)) 0 28px' }}>
         <div className="row row--between" style={{ padding: '6px 20px' }}>
           <h1 className="t-title2 c-white">눈사랑</h1>
-          <button onClick={goNotices} aria-label="알림" style={{ position: 'relative', width: 24, height: 24 }}>
+          <button onClick={goNotices} aria-label={alerts > 0 ? `알림 ${alerts}개` : '알림'} style={{ position: 'relative', width: 24, height: 24 }}>
             <img src="/bell.svg" width={24} height={24} alt="" />
-            {noti && <span style={{ position: 'absolute', top: 0, right: 0, width: 8, height: 8, borderRadius: '50%', background: 'var(--gray-900)', border: '1.5px solid var(--white)' }} />}
+            {alerts > 0 ? (
+              <span className="t-caption" style={{ position: 'absolute', top: -6, right: -8, minWidth: 18, height: 18, padding: '0 5px', borderRadius: 9, background: 'var(--white)', color: 'var(--red-500)', fontWeight: 700, fontSize: 11, lineHeight: '18px', textAlign: 'center', boxShadow: '0 1px 4px rgba(0,0,0,.18)' }}>{alerts > 9 ? '9+' : alerts}</span>
+            ) : noti && <span style={{ position: 'absolute', top: 0, right: 0, width: 8, height: 8, borderRadius: '50%', background: 'var(--gray-900)', border: '1.5px solid var(--white)' }} />}
           </button>
         </div>
         <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: 8, padding: '20px 20px 0' }}>
@@ -127,14 +129,14 @@ function CandPhoto({ color, chemistry }: { color: SnowColor; chemistry: number }
 }
 
 // 알림함: 종을 누르면 지금까지 온 알림이 모여 있어요
-export function Notices({ assistant, partner, hearts, onBack, onCandidates, onAccept, onCopy, instagram, onSaveInstagram }: { assistant: Assistant; partner?: string; hearts?: Hearts; onBack: () => void; onCandidates: () => void; onAccept?: (h: HeartItem) => void; onCopy?: (instagram: string) => void; instagram?: string; onSaveInstagram?: (id: string) => Promise<boolean> }) {
+export function Notices({ assistant, partner, hearts, fresh = [], onBack, onCandidates, onAccept, onCopy, instagram, onSaveInstagram }: { assistant: Assistant; partner?: string; hearts?: Hearts; fresh?: string[]; onBack: () => void; onCandidates: () => void; onAccept?: (h: HeartItem) => void; onCopy?: (instagram: string) => void; instagram?: string; onSaveInstagram?: (id: string) => Promise<boolean> }) {
   const kw = CHARACTERS[assistant.color].keyword
   // 서로 통한 마음(받은 쪽·보낸 쪽 어느 쪽이든 한 번만) → 인스타그램 아이디, 받기만 한 마음 → 눌러서 수락
   const matched = [...(hearts?.received ?? []), ...(hearts?.sent ?? [])].filter((h, i, all) => h.matched && all.findIndex((x) => x.snowmanId === h.snowmanId) === i)
   const waiting = (hearts?.received ?? []).filter((h) => !h.matched)
   const heartItems = [
     ...matched.map((h) => ({
-      id: `m-${h.snowmanId}`, unread: true, time: ago(h.createdAt), color: h.color, who: `${h.nickname}의 주인`,
+      id: `m-${h.snowmanId}`, unread: fresh.includes(`m-${h.snowmanId}`), time: ago(h.createdAt), color: h.color, who: `${h.nickname}의 주인`,
       title: '마음이 통했어요! 🎄',
       body: h.instagram ? `@${h.instagram} · 눌러서 아이디 복사` : '상대가 아직 인스타그램 아이디를 적지 않았어요',
       onClick: h.instagram && onCopy ? () => onCopy(h.instagram!) : undefined,
@@ -274,7 +276,13 @@ export function Candidates({ assistant, candidates, onBack, onPick, loading }: {
 // M3 데이트 결과: 빨간 머리에 두 눈사람과 케미, 아래는 하이라이트와 다시 보기
 export function DateResultScreen({ assistant, result, onBack, onRetry, onSend, toast }: { assistant: Assistant; result: DateResult; onBack: () => void; onWatch?: () => void; onRetry: () => void; onSend: () => Promise<HeartResult>; toast: (m: string) => void }) {
   const [heart, setHeart] = useState<'idle' | 'sending' | HeartResult>('idle')
-  const send = async () => { setHeart('sending'); setHeart(await onSend()) }
+  const send = async () => {
+    setHeart('sending')
+    const r = await onSend()
+    // 저장에 실패했으면 "보냈어요"로 바꾸지 않고 다시 누를 수 있게
+    if (r.failed) { toast(`마음을 보내지 못했어요. 다시 눌러 주세요 (${r.failed})`); setHeart('idle'); return }
+    setHeart(r)
+  }
   const owner = `${result.candidate.assistantName}의 주인`
   const copyId = async (id: string) => { try { await navigator.clipboard.writeText(id); toast('아이디를 복사했어요') } catch { toast('복사가 안 됐어요') } }
   return (
