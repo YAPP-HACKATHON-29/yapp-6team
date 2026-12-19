@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react'
 import { KAKAO_LOGIN_URL, createAssistant, getCandidates, getLiveChat, getMetAssistants, getMyAssistant, restoreLogin, saveTraits, myInstagram, saveInstagram, sendHeart, simulateDate, useMock, type MetAssistant } from './api/client'
 import type { Assistant, Candidate, ChatMessage, DateResult } from './data/types'
 import { HowItWorks, Instagram, Intro, Paste, ProfileReview, PromptCopy, SnowmanBorn } from './screens/Onboarding'
-import { Candidates, DateResultScreen, DateWatch, Home } from './screens/Main'
+import { Candidates, DateResultScreen, DateWatch, Home, Notices } from './screens/Main'
 
-type Step = 'intro' | 'prompt' | 'paste' | 'review' | 'insta' | 'born' | 'how' | 'home' | 'candidates' | 'result' | 'watch'
+type Step = 'intro' | 'prompt' | 'paste' | 'review' | 'insta' | 'born' | 'how' | 'home' | 'notices' | 'candidates' | 'result' | 'watch'
 
 export default function App() {
   const [step, setStep] = useState<Step>('intro')
@@ -72,7 +72,8 @@ export default function App() {
       {step === 'insta' && <Instagram initial={myInstagram()} onBack={() => go('review')} onNext={async (id) => { await saveInstagram(id); go('born') }} />}
       {step === 'born' && assistant && <SnowmanBorn assistant={assistant} onNext={() => go('how')} />}
       {step === 'how' && assistant && <HowItWorks assistant={assistant} onBack={() => go('born')} onNext={() => go('home')} />}
-      {step === 'home' && assistant && <Home assistant={assistant} chat={chat} met={met} onCandidates={() => go('candidates')} />}
+      {step === 'home' && assistant && <Home assistant={assistant} chat={chat} met={met} onCandidates={() => go('candidates')} onNotices={() => go('notices')} />}
+      {step === 'notices' && assistant && <Notices assistant={assistant} partner={met[0]?.name} onBack={() => go('home')} onCandidates={() => go('candidates')} />}
       {step === 'candidates' && assistant && (
         <Candidates assistant={assistant} candidates={candidates} onBack={() => go('home')} onPick={onPick} loading={loading} />
       )}

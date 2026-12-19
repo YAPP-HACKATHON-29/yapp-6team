@@ -6,7 +6,7 @@ import type { HeartResult } from '../api/client'
 import '../styles/date.css'
 
 // M1 메인 · 비서들의 실시간 채팅
-export function Home({ assistant, chat, met = [], onCandidates }: { assistant: Assistant; chat: ChatMessage[]; met?: { id: string; name: string; color: SnowColor }[]; onCandidates: () => void }) {
+export function Home({ assistant, chat, met = [], onCandidates, onNotices }: { assistant: Assistant; chat: ChatMessage[]; met?: { id: string; name: string; color: SnowColor }[]; onCandidates: () => void; onNotices: () => void }) {
   const [shown, setShown] = useState(1)
   const [noti, setNoti] = useState(false)
   const [sheetClosed, setSheetClosed] = useState(false)
@@ -26,7 +26,7 @@ export function Home({ assistant, chat, met = [], onCandidates }: { assistant: A
       <header style={{ position: 'relative', flex: 'none', overflow: 'hidden', background: 'var(--red-500)', borderRadius: '0 0 var(--radius-lg) var(--radius-lg)', padding: 'max(44px, env(safe-area-inset-top)) 0 28px' }}>
         <div className="row row--between" style={{ padding: '6px 20px' }}>
           <h1 className="t-title2 c-white">눈맞춤</h1>
-          <button onClick={onCandidates} aria-label="알림" style={{ position: 'relative', width: 24, height: 24 }}>
+          <button onClick={onNotices} aria-label="알림" style={{ position: 'relative', width: 24, height: 24 }}>
             <img src="/bell.svg" width={24} height={24} alt="" />
             {noti && <span style={{ position: 'absolute', top: 0, right: 0, width: 8, height: 8, borderRadius: '50%', background: 'var(--gray-900)', border: '1.5px solid var(--white)' }} />}
           </button>
@@ -96,6 +96,57 @@ export function Home({ assistant, chat, met = [], onCandidates }: { assistant: A
   )
 }
 
+// 후보 카드 사진: 색마다 오로라 배경과 눈사람 자세가 달라요 (시안 69:1680 등 6장)
+type Box = [number, number, number, number]
+const CAND_ART: Record<SnowColor, { bg: Box; bgOpacity?: number; snow: Box; img: Box }> = {
+  pink: { bg: [-3, -30, 303, 227], snow: [64, 5, 169, 192], img: [167.89, 146.95, -33.95, 0] },
+  green: { bg: [0, -20, 298, 224], bgOpacity: 0.69, snow: [74, 10, 150, 187], img: [193.55, 154.93, -41.44, -4.66] },
+  purple: { bg: [-5, -112, 309, 309], snow: [0, 1, 302, 196], img: [100, 154.15, -0.14, 0] },
+  blue: { bg: [-1, -21, 302, 226], snow: [8, 9, 285, 188], img: [100, 151.83, 0, 0] },
+  red: { bg: [0, -29, 301, 226], snow: [64, 6, 179, 191], img: [164.63, 154.14, -32.99, 0] },
+  yellow: { bg: [-3, -31, 304, 228], snow: [55, 23, 191, 177], img: [150.78, 162.42, -23.68, -7.72] },
+}
+function CandPhoto({ color, chemistry }: { color: SnowColor; chemistry: number }) {
+  const a = CAND_ART[color]
+  const [bl, bt, bw, bh] = a.bg, [sl, st, sw, sh] = a.snow, [iw, ih, il, it] = a.img
+  return (
+    <div style={{ position: 'relative', height: 198, overflow: 'hidden', borderRadius: '24px 24px 0 0', background: 'linear-gradient(to top, #fff 43.7%, #e1f4ce 107%)' }}>
+      <img src={`/cand/${color}-bg.webp`} alt="" style={{ position: 'absolute', left: bl, top: bt, width: bw, height: bh, objectFit: 'cover', maxWidth: 'none', opacity: a.bgOpacity ?? 1 }} />
+      <div className="crop" aria-hidden style={{ position: 'absolute', left: sl, top: st, width: sw, height: sh }}>
+        <img src={`/cand/${color}-snow.webp`} alt="" style={{ width: `${iw}%`, height: `${ih}%`, left: `${il}%`, top: `${it}%` }} />
+      </div>
+      <span className="t-label" style={{ position: 'absolute', left: 16, top: 16, padding: '6px 10px', borderRadius: 'var(--radius-pill)', background: 'var(--red-500)', color: 'var(--gray-100)' }}>케미 {chemistry}%</span>
+    </div>
+  )
+}
+
+// 알림함: 종을 누르면 지금까지 온 알림이 모여 있어요
+export function Notices({ assistant, partner, onBack, onCandidates }: { assistant: Assistant; partner?: string; onBack: () => void; onCandidates: () => void }) {
+  const kw = CHARACTERS[assistant.color].keyword
+  const items = [
+    { id: 'cands', unread: true, time: '방금', title: '애인 후보 세 명을 데리고 왔어요!', body: '대화가 잘 통한 분들만 골랐어요. 한 분을 골라 주세요.', onClick: onCandidates },
+    { id: 'chat', unread: false, time: '10분 전', title: `${partner ?? '다른 비서'}랑 수다를 시작했어요`, body: '홈에서 실시간 대화를 엿볼 수 있어요.' },
+    { id: 'born', unread: false, time: '오늘', title: `${kw} 눈사람이 태어났어요`, body: `저는 ${assistant.name}예요. 크리스마스까지 잘 부탁드려요!` },
+  ]
+  return (
+    <section className="screen">
+      <TopBar title="알림" onBack={onBack} />
+      <div className="notice-list">
+        {items.map((n) => (
+          <button key={n.id} className={`notice${n.unread ? ' notice--unread' : ''}`} onClick={n.onClick} disabled={!n.onClick}>
+            <Avatar color={assistant.color} size={44} />
+            <span className="stack grow" style={{ gap: 2 }}>
+              <span className="row row--between"><span className="t-caption c-gray500">{assistant.name}</span><span className="t-caption c-gray500">{n.time}</span></span>
+              <span className="t-body-strong">{n.title}</span>
+              <span className="t-body c-gray500">{n.body}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+    </section>
+  )
+}
+
 // M2 애인 후보 세 명: 300 카드를 옆으로 넘기고, 다음 카드가 살짝 보여요
 export function Candidates({ assistant, candidates, onBack, onPick, loading }: { assistant: Assistant; candidates: Candidate[]; onBack: () => void; onPick: (c: Candidate) => void; onMore?: () => void; loading: boolean }) {
   const [sel, setSel] = useState(0)
@@ -120,12 +171,7 @@ export function Candidates({ assistant, candidates, onBack, onPick, loading }: {
           <div key={c.id} onClick={() => goTo(i)} role="button" aria-pressed={picked === i}
             className={`cand${picked === i ? ' cand--on' : ''}`}>
             <span className="cand__check" aria-hidden><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3 7.2 5.8 10 11 4.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
-            <div style={{ position: 'relative', height: 196 }}>
-              <div className="crop" style={{ position: 'absolute', left: 78, top: 18, width: 142, height: 178 }}>
-                <img src={snowImg(c.color)} alt="" style={{ width: '193.55%', height: '154.93%', left: '-41.44%', top: '-4.66%' }} />
-              </div>
-              <span className="t-label" style={{ position: 'absolute', left: 16, top: 16, padding: '6px 10px', borderRadius: 'var(--radius-pill)', background: 'rgba(255, 179, 184, 0.6)' }}>케미 {c.chemistry}%</span>
-            </div>
+            <CandPhoto color={c.color} chemistry={c.chemistry} />
             <div style={{ borderTop: '1px solid var(--gray-100)', padding: 20, display: 'flex', flexDirection: 'column', gap: 12 }}>
               <div className="stack">
                 <span className="t-title1">{c.assistantName}의 주인</span>

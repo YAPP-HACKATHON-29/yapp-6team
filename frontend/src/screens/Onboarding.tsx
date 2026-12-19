@@ -161,7 +161,7 @@ export function Instagram({ initial, onBack, onNext }: { initial: string; onBack
     <section className="screen">
       <TopBar title="인스타그램" onBack={onBack} />
       <div className="body body--grow">
-        <Heading title={<>마음에 드는 상대가 생기면 전달할<br />인스타그램 아이디를 알려주세요!</>} sub="서로 마음을 보냈을 때만 상대에게 전해져요." />
+        <Heading title={<>마음이 통하면<br />인스타로 연결해 드릴게요</>} sub="서로 마음을 보냈을 때만 상대에게 전해져요." />
         <label className={`ig-field${clean ? ' ig-field--filled' : ''}${clean && !ok ? ' ig-field--bad' : ''}`}>
           <span className="t-body-strong c-gray500" aria-hidden>@</span>
           <input className="t-body-strong" value={id} onChange={(e) => setId(e.target.value.replace(/^@+/, ''))} placeholder="instagram_id" autoCapitalize="none" autoCorrect="off" spellCheck={false} inputMode="email" aria-label="인스타그램 아이디" />
