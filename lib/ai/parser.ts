@@ -13,6 +13,8 @@ import {
 } from './types.js';
 
 export const SCENE_LINE_MAX = 40;
+export const CHAT_LINE_MAX = 45;
+export const GREETING_MAX = 80;
 export const CHAT_LINES = 6;
 
 export class InvalidResponseError extends Error {}
@@ -70,7 +72,7 @@ export function cleanReason(v: unknown): string {
 export function parseChat(n: Json, me: Persona, partner: Persona): CandidateChat {
   const texts: string[] = [];
   for (const line of arr(n.lines)) {
-    const t = text(obj(line).text, 60);
+    const t = text(obj(line).text, CHAT_LINE_MAX);
     if (t !== '') texts.push(t);
   }
   if (texts.length < 4) {
@@ -203,8 +205,8 @@ function event(v: unknown): SceneEvent {
 // ---------- 9번 ----------
 
 export function parseGreetings(n: Json, s: DateSummary): Greetings {
-  const a = text(n.a, 100);
-  const b = text(n.b, 100);
+  const a = text(n.a, GREETING_MAX);
+  const b = text(n.b, GREETING_MAX);
   if (a === '' && b === '') throw new InvalidResponseError('첫인사가 비어 있음');
   const fb = fallbackGreetings(s);
   return { a: a === '' ? fb.a : a, b: b === '' ? fb.b : b };
@@ -232,10 +234,23 @@ export function text(v: unknown, max: number): string {
   return '';
 }
 
-/** 글자(코드 포인트) 기준으로 자른다. 이모지가 반으로 잘리지 않게. */
+/**
+ * 글자(코드 포인트) 기준으로 자른다. 이모지가 반으로 잘리지 않게.
+ * 가능하면 띄어쓰기나 문장 부호에서 끊어 말이 중간에 잘리지 않게 한다 (앞 60% 안쪽까지만 물러남).
+ */
 export function cut(s: string, max: number): string {
   const chars = Array.from(s);
-  return chars.length <= max ? s : chars.slice(0, max).join('').trim();
+  if (chars.length <= max) return s;
+  const head = chars.slice(0, max);
+  for (let i = head.length - 1; i >= 0; i--) {
+    const c = head[i];
+    if (c === ' ' || c === '.' || c === ',' || c === '!' || c === '?' || c === '~') {
+      const boundary = c === ' ' ? i : i + 1;
+      if (boundary >= head.length * 0.6) return head.slice(0, boundary).join('').trim();
+      break;
+    }
+  }
+  return head.join('').trim();
 }
 
 function list(v: unknown, maxItems: number, maxLen: number): string[] {
